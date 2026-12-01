@@ -1440,6 +1440,33 @@ svg.mosaico-login .sh.on{transform:scale(1.3)}
 .pm-sub .pm-item::after{display:none}
 .pm-sub .pm-item{padding-left:10px;gap:8px}
 .pm-sub-item svg{flex:none;opacity:.9}
+
+/* frota: regiões e tipos de veículo (primeira faixa do painel e do estudo) */
+.fx-frota{margin:4px 0 22px}
+.fx-regioes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;margin-bottom:10px}
+.fx-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:24px}
+.fx-reg,.fx-tipo{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:14px 0 12px;border-top:1px solid var(--paper-line);cursor:pointer;min-width:0}
+.fx-estudo .fx-tipo{cursor:default}
+.fx-reg:hover .fx-cab b,.fx-tipo:hover .fx-cab b,.fx-reg.on .fx-cab b,.fx-tipo.on .fx-cab b{color:var(--tinta)}
+.fx-reg.on,.fx-tipo.on{border-top:2px solid var(--tinta)}
+.fx-reg:focus-visible,.fx-tipo:focus-visible{outline:2px solid var(--tinta);outline-offset:3px}
+.fx-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fx-cab b{font:700 17px/1.2 'Spectral',serif;color:var(--carvao)}
+.fx-num{font:700 28px/1 'Spectral',serif;color:var(--carvao)}
+.fx-n{font:600 15px 'IBM Plex Mono',monospace;color:var(--carvao)}
+.fx-sub{font-size:var(--fs-ui-sm);color:#8B93A3;margin-bottom:4px}
+.fx-pilha{display:flex;height:10px;gap:2px}
+.fx-pilha i{display:block;height:100%}
+.fx-leg{display:flex;gap:14px;flex-wrap:wrap;font:600 11.5px 'IBM Plex Mono',monospace;color:var(--carvao)}
+.fx-leg em{font:400 11.5px 'Archivo',sans-serif;font-style:normal;color:#8B93A3;margin-right:3px}
+.fx-sil{color:var(--carvao);height:56px;margin:6px 0}
+.fx-sil svg{height:100%;width:auto;max-width:100%;display:block}
+.fx-b{display:grid;grid-template-columns:62px minmax(0,1fr) 38px;align-items:center;gap:8px;font-size:11.5px;color:#8B93A3}
+.fx-t{height:8px;background:var(--paper-line)}
+.fx-t i{display:block;height:100%}
+.fx-b em{font:600 11.5px 'IBM Plex Mono',monospace;font-style:normal;color:var(--carvao);text-align:right}
+.fx-estudo{margin:14px 0 6px}
+@media (max-width:900px){.fx-tipos{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-regioes{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -6946,7 +6973,7 @@ function tabelaDistribuicaoHTML(linhas, opcoes = {}) {
         <tbody>${corpo}</tbody>
       </table>
     </div>
-    <p class="dash-chart-hint" data-hint-contagem>${linhas.length} categorias — clique no cabeçalho pra ordenar, ou digite acima pra buscar.</p>`;
+    <p class="dash-chart-hint" data-hint-contagem>${linhas.length} categorias.</p>`;
 }
 
 // Tabela mesclada — contratos, valor e ticket médio juntos, uma linha por
@@ -7013,7 +7040,7 @@ function tabelaMescladaHTML(linhas, opcoes = {}) {
         <tbody>${corpo}</tbody>
       </table>
     </div>
-    <p class="dash-chart-hint" data-hint-contagem>${linhas.length} categorias — clique no cabeçalho pra ordenar, ou digite acima pra buscar.</p>`;
+    <p class="dash-chart-hint" data-hint-contagem>${linhas.length} categorias.</p>`;
 }
 
 // Ordenação dedicada pra tabelaMescladaHTML — mesmo UX de clique-no-
@@ -7287,7 +7314,7 @@ function ligarBuscaContratos(lista, porId, idInput, idResultado) {
     resultado.innerHTML = `
       <div class="dash-chart-box" style="margin-top:10px">
         <h4>Resultado da busca</h4>
-        <p class="dash-chart-hint">${encontrados.length} contrato(s) encontrado(s) pra "${escapeHTML(input.value.trim())}" — em número, empresa, objeto, valor, data, área, analista, gestor ou fiscal. Clique numa linha pra abrir o panorama completo do contrato.</p>
+        <p class="dash-chart-hint">${encontrados.length} contrato(s) encontrado(s) pra "${escapeHTML(input.value.trim())}" — em número, empresa, objeto, valor, data, área, analista, gestor ou fiscal.</p>
         ${encontrados.length ? `<div class="tabela-rolavel" style="max-height:320px"><table class="dash-tabela">
           <thead><tr><th>Nº CONTRATO</th><th>SETOR DEMANDANTE</th><th>EMPRESA</th><th>OBJETO</th></tr></thead>
           <tbody>${encontrados.map((c) => `
@@ -7843,7 +7870,7 @@ function renderGerencialContratos(lista, resumo) {
         (barra/mapa/mapa de calor, logo abaixo) separado de propósito — ele
         responde uma pergunta de FORMATO (como a criticidade se distribui
         dentro de cada setor) que uma tabela não substitui. -->
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Contratos, valor total, ticket médio e quantos estão vencidos ou a vencer, por setor demandante (quem PEDIU o contrato; para a DEPIN, sempre "DEPIN", centralizada). Clique numa linha para isolar aquele setor.</p></details>
+        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Contratos, valor total, ticket médio e quantos estão vencidos ou a vencer, por setor demandante (quem PEDIU o contrato; para a DEPIN, sempre "DEPIN", centralizada).</p></details>
         <div id="ger-setor"></div>
       </div>
     </div>
@@ -7859,7 +7886,7 @@ function renderGerencialContratos(lista, resumo) {
         </div></div>
         <div id="ger-barra"></div>
         <div id="ger-barra-mais" style="margin-top:8px" hidden><button type="button" class="dash-toggle-btn" id="ger-barra-mais-btn"></button></div>
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Clique numa barra para isolar aquele setor.</p></details>
+        
       </div>
     </div>
     <div class="dash-charts" style="grid-template-columns:1fr">
@@ -7873,7 +7900,7 @@ function renderGerencialContratos(lista, resumo) {
         eram 2 tabelas lado a lado com as MESMAS 22 categorias, uma por
         quantidade, outra por valor. O ticket médio (valor ÷ contratos) nem
         aparecia em nenhuma das duas, e é o dado mais informativo dos três. -->
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Contratos, valor total e ticket médio por tipo de objeto. Clique numa linha para isolar aquele tipo.</p></details>
+        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Contratos, valor total e ticket médio por tipo de objeto.</p></details>
         <div id="ger-tipo"></div>
         <div id="ger-tipo-agrupar" class="dash-chart-hint" hidden></div>
       </div>
@@ -7894,7 +7921,7 @@ function renderGerencialContratos(lista, resumo) {
           <div id="ger-aditivos"></div>
           <p class="dash-chart-hint" id="ger-aditivos-insight" style="margin-top:8px"></p>
         </div>
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Clique num nome para ver os contratos sob responsabilidade dele. Em Nº de aditivos, clique numa barra para ver quais contratos são e o número do SEI de cada aditivo. A contagem de aditivos não é uma linha do tempo, porque a planilha ainda não traz a data de cada um.</p></details>
+        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Em Nº de aditivos, clique numa barra para ver quais contratos são e o número do SEI de cada aditivo. A contagem de aditivos não é uma linha do tempo, porque a planilha ainda não traz a data de cada um.</p></details>
       </div>
     </div>
     <div class="dash-charts" style="grid-template-columns:1fr">
@@ -7902,13 +7929,13 @@ function renderGerencialContratos(lista, resumo) {
         <h4>Tempo acumulado de contrato, em meses</h4>
         <div id="ger-meses"></div>
         <p class="dash-chart-hint" id="ger-meses-insight" style="margin-top:8px"></p>
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Conta os meses do início do contrato original até o fim da vigência atual, somando todos os aditivos. Clique numa barra para ver os contratos daquela faixa, do mais antigo para o mais novo. O teto de 72 meses é 60 meses mais 12 de prorrogação excepcional para serviços contínuos (Lei 8.666/93, art. 57, II e §4º). Contratos da Lei 14.133 têm outro teto e aluguel de imóvel pode não seguir essa regra, então confira o regime de cada contrato antes de decidir. Como uma prorrogação costuma somar 12 meses, quem já passou de 60 não cabe em mais um ano.</p></details>
+        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Conta os meses do início do contrato original até o fim da vigência atual, somando todos os aditivos. O teto de 72 meses é 60 meses mais 12 de prorrogação excepcional para serviços contínuos (Lei 8.666/93, art. 57, II e §4º). Contratos da Lei 14.133 têm outro teto e aluguel de imóvel pode não seguir essa regra, então confira o regime de cada contrato antes de decidir. Como uma prorrogação costuma somar 12 meses, quem já passou de 60 não cabe em mais um ano.</p></details>
       </div>
     </div>
     <div class="dash-charts" style="grid-template-columns:1fr 1fr">
       <div class="dash-chart-box">
         <h4>Top 10 Maiores Contratos (Valor Atual)</h4>
-        <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Passe o mouse numa barra para ver o detalhe rápido. Clique para abrir o panorama completo do contrato.</p></details>
+        
         <div id="ger-top-contratos"></div>
       </div>
       <div class="dash-chart-box">
@@ -7919,7 +7946,7 @@ function renderGerencialContratos(lista, resumo) {
     </div>
     <div class="dash-chart-box" id="ger-variacao-valor-caixa">
       <h4>Contratos com Variação de Valor</h4>
-      <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Quem mudou de valor de verdade, não quem tem o maior valor, ordenado pela diferença em R$. Passe o mouse para ver de quanto para quanto.</p>
+      <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Quem mudou de valor de verdade, não quem tem o maior valor, ordenado pela diferença em R$.</p>
       <p class="dash-chart-hint">O Valor Global Atual é o valor vigente depois dos aditivos, por isso pode diferir do inicial: fica menor quando o prazo aditivado é menor que o contratado (por exemplo 36 meses contratados e 24 aditivados, ou 6+6 meses excepcionais) ou quando sobra saldo de unidades, e fica maior em reajustes e acréscimos. A observação de cada contrato foi informada pela área responsável.</p></details>
       <div id="ger-variacao-valor"></div>
       <div id="ger-variacao-valor-porque"></div>
@@ -8345,7 +8372,7 @@ function renderGerencialContratos(lista, resumo) {
       document.getElementById("ger-kpi-tabela").innerHTML = `
         <div class="dash-chart-box">
           <h4>Contratos — ${escapeHTML(partesTitulo.join(" · "))}</h4>
-          <p class="dash-chart-hint">Passe o mouse numa linha pra ver o detalhe rápido — clique pra abrir o panorama completo do contrato.</p>
+          
           <div id="ger-kpi-tabela-conteudo" class="tabela-rolavel" style="max-height:320px"></div>
         </div>`;
       document.getElementById("ger-kpi-tabela-conteudo").innerHTML = tabelaContratosHTML(contratosTabela, { comSei: colunaSei });
@@ -8688,10 +8715,10 @@ function renderTaticoContratos(lista) {
         <div><h4 style="font-size:var(--fs-ui-sm);margin-bottom:6px">Gestores</h4><div id="tat-risco-gestores"></div></div>
         <div><h4 style="font-size:var(--fs-ui-sm);margin-bottom:6px">Fiscais</h4><div id="tat-risco-fiscais"></div></div>
       </div>
-      <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">Clique num nome para abrir o perfil completo. O Top 10, as duplas e a comparação com a carga de trabalho total ficam na aba "Por pessoas".</p></details>
+      <details class="painel-detalhes"><summary>Como ler</summary><p class="dash-chart-hint">O Top 10, as duplas e a comparação com a carga de trabalho total ficam na aba "Por pessoas".</p></details>
     </div>
     <h4 style="font-family:'Spectral',sans-serif;font-size:var(--fs-subtitulo);margin-bottom:8px">Detalhamento dos Contratos</h4>
-    <details class="painel-detalhes" style="margin-bottom:8px"><summary>Como ler</summary><p class="dash-chart-hint">Passe o mouse numa linha para ver o detalhe rápido. Clique para abrir o panorama completo do contrato.</p></details>
+    
     <div id="tat-chip-filtro"></div>
     <div style="text-align:right;margin-bottom:6px"><button type="button" class="dash-toggle-btn" id="tat-tabela-baixar" title="Baixar esta tabela como imagem">${iconeInline("download", 12, -2)} TABELA (PNG)</button></div>
     <div id="tat-tabela" class="tabela-rolavel" style="max-height:520px"></div>
@@ -9848,7 +9875,7 @@ function renderResumoRapido(lista, resumo) {
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:14px 0 6px">
-        <p class="dash-chart-hint" style="margin:0">Onde mais se gasta (top 3 ${rotuloPlural} por valor) — clique pra abrir o perfil completo:</p>
+        <p class="dash-chart-hint" style="margin:0">Onde mais se gasta (top 3 ${rotuloPlural} por valor):</p>
         <div class="dash-toggle" id="resumo-ranking-toggle">
           <button class="dash-toggle-btn${modoRanking === "area" ? " active" : ""}" data-modo="area" title="Quebrar por setor demandante">SETOR DEMANDANTE</button>
           ${temDirpin ? `<button class="dash-toggle-btn${modoRanking === "dirpin" ? " active" : ""}" data-modo="dirpin" title="Quebrar por DIRPIN — região que agrupa várias COORPINs, só existe pra contrato da DEPIN">DIRPIN</button>` : ""}
@@ -11158,7 +11185,7 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
           </div>
         </div>
         <p class="dash-chart-hint">${modoVisualLanding === "mapa"
-          ? `Onde as unidades regionais estão hoje, somando contratos de todas as ${escapeHTML(cfg.labelBuscaPlural)} — bolha grande é onde o valor se concentra, anel tracejado marca quando 1 contrato sozinho já é 40%+ do valor daquela unidade. Clique num ponto pra abrir o perfil completo dela.`
+          ? `Onde as unidades regionais estão hoje, somando contratos de todas as ${escapeHTML(cfg.labelBuscaPlural)} — bolha grande é onde o valor se concentra, anel tracejado marca quando 1 contrato sozinho já é 40%+ do valor daquela unidade. `
           : `Antes de escolher uma ${cfg.labelBusca.toLowerCase()}: como o total já se divide do outro lado. Clique numa linha pra abrir o perfil completo dela em "${escapeHTML(complementarAtivoLanding.tituloAba)}".`}</p>
         <div id="${p}-landing-complementar"></div>
         <div id="${p}-landing-complementar-legenda"></div>
@@ -11615,7 +11642,7 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
       ${filtroStatusVisao ? `<div class="filter-chips"><span class="filter-chip">Isolando status: ${escapeHTML(filtroStatusVisao)}<button type="button" data-limpar-status-visao title="Voltar a ver todos">${iconeInline("fechar", 10, -1)}</button></span></div>` : ""}
       <div class="dash-chart-box">
         <h4>Detalhamento dos Contratos${filtroStatusVisao ? ` — ${escapeHTML(filtroStatusVisao)}` : ""}</h4>
-        <p class="dash-chart-hint">Passe o mouse numa linha pra ver o detalhe rápido — clique pra abrir o panorama completo do contrato.</p>
+        
         <div id="${p}-visao-tabela" class="tabela-rolavel" style="max-height:360px"></div>
       </div>`;
     el("visao-tabela").innerHTML = tabelaContratosHTML(tabelaAlvo, { dirpinAtual: filtroDirpin || null, destacarCompartilhados: filtroApenasCompartilhados });
@@ -11796,7 +11823,7 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
         <div class="filter-chips"><span class="filter-chip">Isolando ${escapeHTML(ROTULO_URGENCIA[filtroUrgenciaPrazo])}<button type="button" data-limpar-urgencia-${p} title="Voltar a ver todos">${iconeInline("fechar", 10, -1)}</button></span></div>
         <div class="dash-chart-box">
           <h4>Contratos — ${escapeHTML(ROTULO_URGENCIA[filtroUrgenciaPrazo])}</h4>
-          <p class="dash-chart-hint">Passe o mouse numa linha pra ver o detalhe rápido — clique pra abrir o panorama completo do contrato.</p>
+          
           <div class="tabela-rolavel" style="max-height:320px" id="${p}-prazos-tabela-conteudo"></div>
         </div>`;
       el("prazos-tabela-conteudo").innerHTML = tabelaContratosHTML(contratosDaFaixa, { dirpinAtual: filtroDirpin || null, destacarCompartilhados: filtroApenasCompartilhados });
@@ -11808,7 +11835,7 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
       el("prazos-tabela").innerHTML = `
         <div class="dash-chart-box">
           <h4>Contratos com vencimento em ${escapeHTML(filtroMes)}</h4>
-          <p class="dash-chart-hint">Passe o mouse numa linha pra ver o detalhe rápido — clique pra abrir o panorama completo do contrato.</p>
+          
           <div class="tabela-rolavel" style="max-height:320px" id="${p}-prazos-tabela-conteudo"></div>
         </div>`;
       el("prazos-tabela-conteudo").innerHTML = tabelaContratosHTML(contratosDoMes, { dirpinAtual: filtroDirpin || null, destacarCompartilhados: filtroApenasCompartilhados });
@@ -11873,20 +11900,20 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
               </div>
             </div>
           </div>
-          ${modoVisualComplementar === "mapa" ? `<p class="dash-chart-hint">Bolha grande é onde o valor se concentra; anel tracejado marca quando 1 contrato sozinho já é 40%+ do valor daquela unidade. Clique num ponto pra isolar.</p>` : ""}
+          ${modoVisualComplementar === "mapa" ? `<p class="dash-chart-hint">Bolha grande é onde o valor se concentra; anel tracejado marca quando 1 contrato sozinho já é 40%+ do valor daquela unidade.</p>` : ""}
           <div id="${p}-complementar"></div>
           <div id="${p}-complementar-legenda"></div>
         </div>
         <div class="dash-chart-box">
           <h4>Top 10 Maiores Contratos (Valor Atual)</h4>
-          <p class="dash-chart-hint">Passe o mouse numa barra pra ver o detalhe rápido — clique pra abrir o panorama completo.</p>
+          
           <div id="${p}-top-contratos"></div>
         </div>
       </div>
       <div class="dash-charts" style="grid-template-columns:1fr">
         <div class="dash-chart-box">
           <h4>Distribuição por Nº de Aditivos</h4>
-          <p class="dash-chart-hint">Clique numa barra pra ver quais contratos são e o número do SEI de cada aditivo.</p>
+          
           <div id="${p}-aditivos"></div>
         </div>
       </div>
@@ -12042,7 +12069,7 @@ function renderPorDimensaoContratos(lista, cfg, unidadeGestoraAtiva) {
         <div class="kpi-card kpi-clicavel" data-sem-responsavel title="Clique pra ver quais são" style="${semResponsavel ? "--kpi-cor:var(--crit-alto);" : ""}cursor:pointer${filtroPessoa?.tipo === "sem-responsavel" ? ";outline:2px solid var(--crit-alto);outline-offset:-2px" : ""}"><div class="kpi-cabeca">${kpiIcone("alerta")}<div class="kpi-label">Sem Responsável Cadastrado</div></div><div class="kpi-value">${semResponsavel.toLocaleString("pt-BR")}</div></div>
       </div>
       ${gridsHTML}
-      <p class="dash-chart-hint">Clique num nome pra ver os contratos sob responsabilidade dele.</p>
+      
       <div id="${p}-pessoas-tabela"></div>
     `;
     const gruposPorTipo = {
@@ -12241,12 +12268,12 @@ function renderPorPessoasContratos(lista) {
     <div class="dash-charts" style="grid-template-columns:1fr 1fr">
       <div class="dash-chart-box">
         <h4>Top 10 Gestores (Carga de Trabalho)</h4>
-        <p class="dash-chart-hint">Quem tem mais contrato sob responsabilidade agora — clique num nome pra abrir o perfil completo dele.</p>
+        <p class="dash-chart-hint">Quem tem mais contrato sob responsabilidade agora.</p>
         <div id="porpessoas-top-gestores"></div>
       </div>
       <div class="dash-chart-box">
         <h4>Top 10 Fiscais (Carga de Trabalho)</h4>
-        <p class="dash-chart-hint">Quem tem mais contrato sob responsabilidade agora — clique num nome pra abrir o perfil completo dele.</p>
+        <p class="dash-chart-hint">Quem tem mais contrato sob responsabilidade agora.</p>
         <div id="porpessoas-top-fiscais"></div>
       </div>
     </div>
@@ -12257,12 +12284,12 @@ function renderPorPessoasContratos(lista) {
         responde "quem trabalha mais" — isto responde "quem precisa agir
         essa semana", pergunta diferente (pode ser gente com poucos
         contratos, mas vários vencendo). -->
-        <p class="dash-chart-hint">Quem tem mais contrato vencido ou vencendo em até 90 dias sob responsabilidade agora — clique num nome pra abrir o perfil completo dele.</p>
+        <p class="dash-chart-hint">Quem tem mais contrato vencido ou vencendo em até 90 dias sob responsabilidade agora.</p>
         <div id="porpessoas-risco-gestores"></div>
       </div>
       <div class="dash-chart-box">
         <h4>Top 10 Fiscais (Contratos em Risco)</h4>
-        <p class="dash-chart-hint">Mesma pergunta, do lado da fiscalização — clique num nome pra abrir o perfil completo dele.</p>
+        <p class="dash-chart-hint">Mesma pergunta, do lado da fiscalização.</p>
         <div id="porpessoas-risco-fiscais"></div>
       </div>
     </div>
@@ -12272,7 +12299,7 @@ function renderPorPessoasContratos(lista) {
         <!-- Pedido direto (crítica externa que ela trouxe): "que decisão
         isso habilita?" — decidiu manter o cartão, mas com o "pra quê"
         explícito, em vez de deixar a pessoa adivinhar. -->
-        <p class="dash-chart-hint">Quando a MESMA dupla concentra muitos contratos, ela decide sozinha (gestão + fiscalização) numa fatia grande do portfólio — útil pra enxergar concentração de responsabilidade antes de distribuir carga nova ou revisar quem acompanha o quê. Clique numa dupla pra ver os contratos que os dois dividem.</p>
+        <p class="dash-chart-hint">Quando a MESMA dupla concentra muitos contratos, ela decide sozinha (gestão + fiscalização) numa fatia grande do portfólio — útil pra enxergar concentração de responsabilidade antes de distribuir carga nova ou revisar quem acompanha o quê.</p>
         <div id="porpessoas-duplas"></div>
         <div id="porpessoas-dupla-tabela" style="margin-top:12px"></div>
       </div>
@@ -12964,7 +12991,7 @@ function montarEstudoFrota(raiz, E) {
     const porUn = new Map();
     let total = 0, perde = 0, proprias = 0, cedidas = 0;
     const porProp = [0, 0, 0, 0];
-    const porGrupoBase = [0, 0, 0, 0], safras = new Map(), safrasBase = new Map(), porGrupoProp = [0, 1, 2, 3].map(() => [0, 0]);
+    const porGrupoBase = [0, 0, 0, 0], porGrupoTot = [0, 0, 0, 0], porGrupoBaixa = [0, 0, 0, 0], safras = new Map(), safrasBase = new Map(), porGrupoProp = [0, 1, 2, 3].map(() => [0, 0]);
     for (const r of E.desc) {
       if (!okUn(r)) continue;
       const [un, prop, grupo, ano, q] = r;
@@ -12972,7 +12999,7 @@ function montarEstudoFrota(raiz, E) {
       porUn.set(un, o);
       o.tFull += q; if (ano <= EST.ano) o.perdeFull += q;
       if (!okVeic(r)) continue;
-      o.t += q; total += q; porProp[prop] = (porProp[prop] || 0) + q;
+      o.t += q; total += q; porProp[prop] = (porProp[prop] || 0) + q; porGrupoTot[grupo] += q; if (ano <= EST.ano) porGrupoBaixa[grupo] += q;
       safras.set(ano, (safras.get(ano) || 0) + q);
       if (prop === 0 || (prop === 1 && EST.cedidas)) safrasBase.set(ano, (safrasBase.get(ano) || 0) + q);
       if (ano <= EST.ano) {
@@ -12995,7 +13022,7 @@ function montarEstudoFrota(raiz, E) {
       return { p, n, a: baseTotal ? (n * custoA) / baseTotal : 0, b: baseTotal ? (n * custoB) / baseTotal : 0, cobertas: lista.length, lista };
     };
     const cenarios = [0.25, 0.5, 0.75, 1].map(cenarioPara);
-    return { total, perde, proprias, cedidas, porProp, porGrupoBase, baseTotal, custoA, custoB, unidades, perdemTodas, cenarios, cenarioPara, safras, safrasBase, porGrupoProp };
+    return { total, perde, proprias, cedidas, porProp, porGrupoBase, porGrupoTot, porGrupoBaixa, baseTotal, custoA, custoB, unidades, perdemTodas, cenarios, cenarioPara, safras, safrasBase, porGrupoProp };
   }
 
   // ---------- investimento (entregues 2023 a 2026, com valor)
@@ -13608,7 +13635,7 @@ function montarEstudoFrota(raiz, E) {
 
   raiz.innerHTML = `
     <header class="cab-v2"><div class="rot-v2">Frota · Estudo técnico</div><h1 class="tit-v2">Recomposição da frota de viaturas veladas</h1></header>
-    <p class="dash-chart-hint">Base: planilha de frota, gerada em ${new Date(E.atualizadoEm || E.geradoEm).toLocaleDateString("pt-BR")}. Velada é a viatura descaracterizada, sem motos e caminhões. Clique numa barra, coluna ou ponto do mapa para isolar uma categoria, e Ctrl, Shift ou Cmd mais clique para somar outras. Os seletores fazem o mesmo, com várias opções marcadas. A imagem baixada leva escrito o filtro ativo.</p>
+    <p class="dash-chart-hint">Base: planilha de frota, gerada em ${new Date(E.atualizadoEm || E.geradoEm).toLocaleDateString("pt-BR")}. Velada é a viatura descaracterizada, sem motos e caminhões.</p>
     <div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button type="button" class="dash-toggle-btn" id="es-relatorio">${iconeInline("download", 12, -2)} BAIXAR RELATÓRIO (PDF)</button></div>
     <div class="dash-filtros" style="margin-bottom:18px">
       <div class="dash-filtro" style="flex:1;min-width:230px"><label for="es-ano">BAIXA PARA ANO DE FABRICAÇÃO ATÉ</label>
@@ -13674,7 +13701,7 @@ function montarEstudoFrota(raiz, E) {
 
     PARTES = {
       topo: `
-    <p class="dash-chart-hint" style="max-width:90ch">Os seletores abaixo valem para todas as seções do diagnóstico, da reposição e dos cenários, e os indicadores acompanham o recorte. As seções ficam fechadas na lista logo abaixo: abra a que precisar. Clique num município do mapa ou numa barra de departamento para isolar, e Ctrl, Shift ou Cmd mais clique para somar outras. A imagem baixada leva escrito o filtro ativo.</p>
+    <p hidden>Os seletores abaixo valem para todas as seções do diagnóstico, da reposição e dos cenários, e os indicadores acompanham o recorte. As seções ficam fechadas na lista logo abaixo: abra a que precisar. A imagem baixada leva escrito o filtro ativo.</p>
     <div class="dash-filtros" style="margin-bottom:10px">
       ${multi("dia", "dep", opDep)}${multi("dia", "mun", opMun)}${multi("dia", "regiao", [["Capital", "Capital"], ["RMS", "RMS"], ["Interior", "Interior"]])}
       ${multi("dia", "prop", [[0, "Próprias"], [1, "Cedidas"], [2, "Alugadas"]])}${multi("dia", "grupo", GRUPOS.map((n, i) => [i, n]))}${multi("dia", "safra", opSafra)}
@@ -13688,6 +13715,11 @@ function montarEstudoFrota(raiz, E) {
       ${cartao("link", "Cedidas", N(C.cedidas), "var(--mostarda)", "fora da conta do Estado")}
       ${cartao("predio", "Unidades perdem todas", N(nPerdemTodas), "var(--terracota)", `${nPerdemParte} perdem parte, de ${C.unidades.length}`)}
     </div>
+    <div class="fx-tipos fx-estudo">${GRUPOS.map((g, i) => {
+      const t = C.porGrupoTot[i], b = C.porGrupoBaixa[i]; if (!t) return "";
+      const sil = SILHUETA_VEICULO[["Hatchback", "Pick-up", "SUV", "Outros"][i]];
+      return `<div class="fx-tipo"><span class="fx-cab"><b>${h(g)}</b><span class="fx-n">${N(t)}</span></span><span class="fx-sil">${sil}</span><span class="fx-b"><span>A baixar</span><span class="fx-t"><i style="width:${(b / Math.max(1, t) * 100).toFixed(1)}%;background:var(--terracota)"></i></span><em>${N(b)}</em></span><span class="fx-b"><span>Ficam</span><span class="fx-t"><i style="width:${((t - b) / Math.max(1, t) * 100).toFixed(1)}%;background:#9AA5A7"></i></span><em>${N(t - b)}</em></span></div>`;
+    }).join("")}</div>
 `,
       info: `
     <div class="dash-chart-box es-caixa es-info" data-nome="infografico-inserviveis-8-anos-unidades" data-escopo="dia" data-dim=""><div class="es-grafico">${infograficoSVG({ C, porMun, depSplit, semMapa, safraGrupos })}</div></div>
@@ -13765,7 +13797,7 @@ function montarEstudoFrota(raiz, E) {
 
 `,
       ritmo: `
-    <p class="dash-chart-hint" style="max-width:90ch">Usa os seletores do topo da página. Cada quadro baixa como uma imagem, com o filtro escrito.</p>
+    <p class="dash-chart-hint" style="max-width:90ch">Cada quadro baixa como uma imagem, com o filtro escrito.</p>
     <div class="dash-filtros" style="margin-bottom:12px">
       <div class="dash-filtro"><label for="es-ritmo">RITMO INFORMADO (VIATURAS POR ANO)</label><input type="number" id="es-ritmo" min="0" step="5" value="${EST.ritmo || ""}" placeholder="opcional" style="width:130px"></div>
       <div class="dash-filtro"><label for="es-meta">ZERAR O ESTOQUE ATÉ</label><select id="es-meta">${[2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034].map((a) => `<option value="${a}"${EST.metaAno === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>
@@ -13960,6 +13992,25 @@ async function carregarFrotaPortal(portalSlug) {
   });
 }
 
+
+// Desenhos dos tipos de veículo. Todos olham para a direita, com o mesmo chão, a mesma roda e a carroceria
+// terminando num arco acima de cada roda, para nenhum traço cruzar outro.
+const SILHUETA_VEICULO = (() => {
+  const S = (d) => `<svg viewBox="0 0 124 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const rodas = (a, b) => `<circle cx="${a}" cy="44" r="7"/><circle cx="${b}" cy="44" r="7"/>`;
+  const base = (xt, a, b, xf) => `M${xt} 40 H${a - 10} A10 10 0 0 1 ${a + 10} 40 H${b - 10} A10 10 0 0 1 ${b + 10} 40 H${xf}`;
+  return {
+    "Pick-up": S(`<path d="${base(6, 22, 94, 118)} V31 L108 29 H96 L86 17 H62 V29 H6 V40"/><path d="M66 20 H84 L90 27 H66 Z"/><path d="M6 29 V25"/>${rodas(22, 94)}`),
+    "Sedan": S(`<path d="${base(6, 24, 94, 118)} V32 L104 29 H90 L78 18 H46 L34 28 H8 L6 32 V40"/><path d="M50 21 H76 L84 27 H44 Z"/>${rodas(24, 94)}`),
+    "Hatchback": S(`<path d="${base(18, 32, 90, 112)} V32 L100 29 H88 L76 17 H32 L20 25 L18 32 V40"/><path d="M36 20 H74 L81 26 H28 Z"/>${rodas(32, 90)}`),
+    "Monovolume": S(`<path d="${base(8, 24, 94, 116)} V31 L98 23 L84 11 H14 L8 17 V40"/><path d="M18 14 H80 L90 23 H18 Z"/><path d="M58 26 V38"/>${rodas(24, 94)}`),
+    "SUV": S(`<path d="${base(10, 26, 94, 116)} V27 L106 25 H92 L86 12 H14 L10 18 V40"/><path d="M18 15 H82 L86 23 H18 Z"/><path d="M24 9 H76 M30 9 V12 M70 9 V12"/><path d="M10 24 H6 V36 H10"/>${rodas(26, 94)}`),
+    "Blindado/semi": S(`<path d="${base(8, 26, 96, 118)} V24 L110 14 H90 L84 5 H20 L8 14 V40"/><path d="M22 10 H80 M22 13 H80"/><path d="M40 20 V36 M64 20 V36 M88 20 V36"/>${rodas(26, 96)}`),
+    "Moto": S(`<circle cx="26" cy="41" r="10"/><circle cx="98" cy="41" r="10"/><path d="M36 41 H58 L74 24 H48 L36 41 Z"/><path d="M74 24 L88 31 L98 41"/><path d="M80 14 L86 18 L74 24"/><path d="M44 24 L52 18 H66"/>`),
+    "Outros": S(`<path d="${base(6, 24, 98, 118)} V8 H6 V40"/><path d="M14 14 H26 V24 H14 Z M32 14 H44 V24 H32 Z M50 14 H62 V24 H50 Z M68 14 H80 V24 H68 Z M86 14 H110 V26 H86 Z"/>${rodas(24, 98)}`),
+  };
+})();
+
 function montarPainelFrota(raiz, DB) {
   const { D, A, M, V, TN } = DB;
   const N = (n) => Math.round(n).toLocaleString("pt-BR");
@@ -14055,10 +14106,26 @@ function montarPainelFrota(raiz, DB) {
     const chipsX = Object.keys(EST.x).flatMap((d) => EST.x[d].map((k) => `<button type="button" class="dash-toggle-btn active" data-fv2-multi="${d}:${k}" title="Remover este filtro" aria-pressed="true">${esc(ROT_X[d](k))} ×</button>`)).join("");
     const filtro = (g, t) => `<label>${t} <div class="dash-toggle" role="group">${FN[g].map((n, i) => `<button type="button" class="dash-toggle-btn${EST[g].includes(i) ? " active" : ""}" data-fv2-chip="${g}" data-k="${i}" aria-pressed="${EST[g].includes(i)}">${n}</button>`).join("")}</div></label>`;
     const seg = [0, 1, 2].map((p) => ({ k: String(p), l: FN.p[p], n: porP(p), bg: COR_P[p], fg: COR_P_T[p] }));
+
+    // Primeira coisa do painel: onde estão (regiões) e que veículos são (tipos), com próprio, alugado e cedido.
+    const RR = fv("r"), RT = fv("tipo"), COR3 = ["#9AA5A7", "var(--tinta)", "#56625F"];
+    const totR = somaV(RR);
+    const regioesHTML = FN.r.map((nome, k) => {
+      const v = [0, 1, 2].map((pp) => somaV(RR, (r) => r[3] === k && r[2] === pp)), t = soma(v), on = EST.r.includes(k);
+      return `<button type="button" class="fx-reg${on ? " on" : ""}" data-fv2-multi="r:${k}" aria-pressed="${on}" title="Filtrar por ${esc(nome)}"><span class="fx-cab"><b>${esc(nome)}</b><span class="fx-num">${N(t)}</span></span><span class="fx-sub">${pct(t, totR)} da frota</span><span class="fx-pilha">${v.map((x, i) => (x ? `<i style="flex:${x};background:${COR3[i]}"></i>` : "")).join("")}</span><span class="fx-leg">${v.map((x, i) => `<span><em>${FN.p[i]}</em> ${N(x)}</span>`).join("")}</span></button>`;
+    }).join("");
+    const porTipo = TN.map((nome, k) => ({ k, nome, v: [0, 1, 2].map((pp) => somaV(RT, (r) => r[5] === k && r[2] === pp)) })).filter((x) => soma(x.v));
+    const mxT = Math.max(1, ...porTipo.flatMap((x) => x.v));
+    const tiposHTML = porTipo.map((x) => {
+      const on = EST.x.tipo.includes(x.k);
+      return `<button type="button" class="fx-tipo${on ? " on" : ""}" data-fv2-multi="tipo:${x.k}" aria-pressed="${on}" title="Filtrar por ${esc(x.nome)}"><span class="fx-cab"><b>${esc(x.nome)}</b><span class="fx-n">${N(soma(x.v))}</span></span><span class="fx-sil">${SILHUETA_VEICULO[x.nome] || SILHUETA_VEICULO.Outros}</span>${x.v.map((n, i) => `<span class="fx-b"><span>${FN.p[i]}</span><span class="fx-t"><i style="width:${(n / mxT * 100).toFixed(1)}%;background:${COR3[i]}"></i></span><em>${N(n)}</em></span>`).join("")}</button>`;
+    }).join("");
+    const faixaFrota = `<section class="fx-frota" aria-label="Frota por região e por tipo de veículo"><div class="fx-regioes">${regioesHTML}</div><div class="fx-tipos">${tiposHTML}</div></section>`;
     const todos = GRUPOS.every((g) => EST.abertos.has(g.id));
     raiz.innerHTML = `
       <header class="cab-v2"><div class="rot-v2">Frota · Frota de viaturas</div><h1 class="tit-v2">${N(T)} veículos, ${pct(des, T)} descaracterizados e ${pct(alu, T)} alugados.</h1></header>
       <div class="dash-filtros frota-ctl">${filtro("c", "Caracterização")}${filtro("p", "Propriedade")}${filtro("r", "Região")}${temX() ? `<label>Também filtrando <div class="dash-toggle" role="group">${chipsX}</div></label>` : ""}${tem ? `<button type="button" class="dash-toggle-btn" data-fv2-limpa>Limpar filtros</button>` : ""}</div>
+      ${faixaFrota}
       <section class="nota-v2"><div class="k">Hoje</div><div class="v"><div class="hoje-v2">
         <button type="button" data-fv2-kpi="c1"><div class="n">${N(des)}</div><div class="l">Descaracterizados</div><div class="s">${pct(des, T)} da frota</div></button>
         <button type="button" data-fv2-kpi="p1"><div class="n">${N(alu)}</div><div class="l">Alugados</div><div class="s">${pct(alu, T)} da frota</div></button></div></div></section>
@@ -15317,7 +15384,7 @@ function montarPainelEntenderServicosCfcr(termosTCT) {
   return `<h4>Entender os Dados — Objetos Acordados</h4>
     <p class="dash-chart-hint">Diferente de Status (uma partição — cada termo cabe numa fatia só), um mesmo município pode marcar VÁRIOS objetos acordados — por isso a soma das 12 barras é maior que o nº de municípios. Exemplo real com os 3 objetos mais acordados (${termosTCT.length.toLocaleString("pt-BR")} termos TCT no total, ${semNenhum.toLocaleString("pt-BR")} sem nenhum objeto acordado preenchido):</p>
     <div style="max-width:340px;margin:8px auto">${vennTresConjuntosSVG(conjuntos)}</div>
-    <p class="dash-chart-hint">Cada número é quantos municípios caem SÓ naquela combinação — o do meio (interseção dos 3) conta uma vez só, não em cada círculo separado. A tabela "Detalhamento por Município e Periodicidade", ao lado, é sempre um recorte de 1 objeto por vez — clique numa barra em "Objetos Acordados" pra ver o detalhe.</p>`;
+    <p class="dash-chart-hint">Cada número é quantos municípios caem SÓ naquela combinação — o do meio (interseção dos 3) conta uma vez só, não em cada círculo separado. A tabela "Detalhamento por Município e Periodicidade", ao lado, é sempre um recorte de 1 objeto por vez.</p>`;
 }
 
 function montarPainelEntenderTerritorioCfcr(termosTCT) {
@@ -17524,7 +17591,7 @@ function renderAtualizadosRecentemente(lista, decisoesRenovacao) {
   alvo.innerHTML = `
     <div class="dash-chart-box">
       <h4>Contratos com Acompanhamento de Renovação</h4>
-      <p class="dash-chart-hint">${linhas.length} contrato${linhas.length === 1 ? "" : "s"} com algo registrado — do mais recente pro mais antigo. Passe o mouse numa linha pra ver o detalhe rápido — clique pra abrir o panorama completo.</p>
+      <p class="dash-chart-hint">${linhas.length} contrato${linhas.length === 1 ? "" : "s"} com algo registrado — do mais recente pro mais antigo.</p>
       <div class="tabela-rolavel" style="max-height:480px" id="atualizados-tabela"></div>
     </div>`;
 
@@ -17686,12 +17753,7 @@ async function abrirTela(id) {
   const primeiraSubaba = SUB[0]?.tab;
   const abaInicial = ocultarAbasPadrao ? primeiraSubaba : "geral";
   const avisoAbasOcultas = souAdmin() && PORTAIS_COM_ABAS_PADRAO_OCULTAS.includes(id)
-    ? `<p class="dash-chart-hint" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <span>${ocultarAbasPadrao
-          ? "Só admin vê este aviso: as abas Visão Geral / Painéis / Planilhas Enviadas estão OCULTAS pra quem recebe o link deste portal."
-          : "Só admin vê este aviso: as abas padrão estão VISÍVEIS pra quem abrir o link — inclusive quem não é admin."}</span>
-        <button type="button" class="dash-toggle-btn" id="btn-alternar-abas-ocultas">${ocultarAbasPadrao ? "MOSTRAR PRA MIM" : "OCULTAR DE NOVO"}</button>
-      </p>`
+    ? `<p style="display:flex;justify-content:flex-end;margin:0 0 8px"><button type="button" class="dash-toggle-btn" id="btn-alternar-abas-ocultas" title="Abas Visão Geral, Painéis e Planilhas Enviadas (só a administração vê este botão)">${ocultarAbasPadrao ? "MOSTRAR ABAS OCULTAS" : "OCULTAR ABAS DE NOVO"}</button></p>`
     : "";
 
   telaConteudo.innerHTML = `

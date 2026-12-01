@@ -140,7 +140,7 @@
 
   const renderCrumb = (labels) => {
     const c = $('#crumb'); c.replaceChildren();
-    if (!labels.length) { c.textContent = 'Selecione um nó para abrir o próximo nível.'; return; }
+    if (!labels.length) { c.textContent = ''; return; }
     labels.forEach((l, i) => { if (i) c.append(document.createTextNode(' › ')); c.append(h(i === labels.length - 1 ? 'b' : 'span', null, l)); });
   };
 
@@ -305,7 +305,6 @@
     const box = $('#v-usp'); box.replaceChildren();
     const E = ents();
     box.append(h('h2', 'v-t', `Entregas por unidade responsável (USP), situação no fim de ${S.year}`));
-    box.append(h('p', 'v-s', 'Cada barra conta entregas, não a quantidade de salas, veículos ou outros itens de cada uma. Clique num trecho para filtrar o painel por essa unidade e situação.'));
     box.append(legenda());
     const por = new Map(); E.forEach((e) => { const u = e.usp || 'Sem USP'; if (!por.has(u)) por.set(u, []); por.get(u).push(e); });
     const lin = [...por.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
@@ -331,7 +330,6 @@
     const box = $('#v-matriz'); box.replaceChildren();
     const E = ents(); const anos = [2024, 2025, 2026];
     box.append(h('h2', 'v-t', 'Situação de cada entrega, ano a ano'));
-    box.append(h('p', 'v-s', 'Abra o compromisso e a iniciativa para ver as entregas. Clique numa entrega para ler o relato original da planilha em cada ano. Nas linhas de compromisso e iniciativa, o número é de entregas concluídas.'));
     box.append(legenda());
     const wrap = h('div', 'm-wrap'); const t = h('table', 'm-tab');
     const thead = h('thead'); const hd = h('tr'); hd.append(h('th', null, 'Compromisso · Iniciativa · Entrega')); anos.forEach((y) => hd.append(h('th', y === S.year ? 'on' : null, String(y)))); thead.append(hd); t.append(thead);
