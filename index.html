@@ -12929,6 +12929,56 @@ function mapaMunicipiosEstudoSVG(dados, { selecionados = new Set(), marca = null
   return `<svg viewBox="${MAPA_MUNICIPIOS_CFCR.viewBox}" xmlns="http://www.w3.org/2000/svg">${formas}${escritos}${destaque}</svg>`;
 }
 
+// Círculos proporcionais sobre os municípios: o tamanho mostra a quantidade, sem dar
+// mais peso a um município só porque a área dele é grande. dados: nome -> { v, titulo }.
+// marca: linhas da chamada de Salvador.
+function mapaCirculosEstudoSVG(dados, { selecionados = new Set(), marca = null, escrever = 7, cor = "var(--terracota)" } = {}) {
+  let formas = "";
+  const pontos = [], vistos = new Set();
+  const centro = (d) => { const nums = d.match(/-?[0-9]+\.?[0-9]*/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i + 1 < nums.length; i += 2) { x0 = Math.min(x0, nums[i]); x1 = Math.max(x1, nums[i]); y0 = Math.min(y0, nums[i + 1]); y1 = Math.max(y1, nums[i + 1]); } return [(x0 + x1) / 2, (y0 + y1) / 2]; };
+  for (const [k, d] of poligonosMunicipios()) {
+    const n = normMun(k); if (vistos.has(n)) continue; vistos.add(n);
+    const nome = munNomeDe(k), dado = dados.get(nome);
+    formas += `<path d="${d}" fill="var(--paper-line)" fill-opacity="0.55" stroke="var(--paper)" stroke-width="0.3"/>`;
+    if (dado && dado.v > 0) { const [cx, cy] = centro(d); pontos.push({ nome, cx, cy, v: dado.v, titulo: dado.titulo }); }
+  }
+  const maxV = Math.max(1, ...pontos.map((p) => p.v)), R = 30;
+  const raio = (v) => Math.max(2.2, R * Math.sqrt(v / maxV));
+  let circ = "";
+  pontos.sort((a, b) => b.v - a.v).forEach((p) => {
+    const sel = selecionados.has(p.nome), apagado = selecionados.size && !sel;
+    circ += `<circle data-cat="${escapeAttr(p.nome)}" style="cursor:pointer" cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${raio(p.v).toFixed(1)}" fill="${cor}" fill-opacity="${apagado ? 0.18 : 0.62}" stroke="${sel ? "var(--carvao)" : "var(--surface)"}" stroke-width="${sel ? 1.4 : 0.8}"><title>${escapeHTML(p.nome)}: ${escapeHTML(p.titulo)}</title></circle>`;
+  });
+  // poucos rótulos: só os maiores fora de Salvador, sem sobrepor
+  let escritos = "";
+  const salP = pontos.find((p) => p.nome === "SALVADOR");
+  const ocupados = salP ? [{ x0: salP.cx - raio(salP.v), x1: salP.cx + raio(salP.v), y0: salP.cy - raio(salP.v), y1: salP.cy + raio(salP.v) }] : [];
+  pontos.filter((p) => p.nome !== "SALVADOR").slice(0, escrever * 2).forEach((p) => {
+    if (ocupados.length >= escrever + (salP ? 1 : 0)) return;
+    const nome = p.nome.length > 14 ? p.nome.slice(0, 13) + "." : p.nome, t = `${nome} ${p.v}`;
+    const x = Math.min(Math.max(p.cx, 40), 500), y = p.cy - raio(p.v) - 3, larg = t.length * 5.9;
+    const caixa = { x0: x - larg / 2 - 2, x1: x + larg / 2 + 2, y0: y - 10, y1: y + 3 };
+    if (ocupados.some((o) => caixa.x0 < o.x1 && caixa.x1 > o.x0 && caixa.y0 < o.y1 && caixa.y1 > o.y0)) return;
+    ocupados.push(caixa);
+    escritos += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="var(--carvao)" stroke="var(--surface)" stroke-width="2.6" paint-order="stroke" style="pointer-events:none">${escapeHTML(t)}</text>`;
+  });
+  let destaque = "";
+  const sal = pontos.find((p) => p.nome === "SALVADOR"), linhas = marca ? [].concat(marca) : [];
+  if (sal && linhas.length) {
+    const r = raio(sal.v), bx = 175, by = 452, bw = 150;
+    destaque = `<path d="M${(sal.cx + r * 0.35).toFixed(1)} ${(sal.cy + r * 0.94).toFixed(1)} V${by} H${bx + bw}" fill="none" stroke="var(--carvao)" stroke-width="0.8"/>`
+      + `<g data-cat="SALVADOR" style="cursor:pointer"><line x1="${bx}" y1="${by}" x2="${bx + bw}" y2="${by}" stroke="var(--carvao)" stroke-width="1.6"/>`
+      + `<text x="${bx}" y="${by + 17}" font-family="monospace" font-size="12" font-weight="700" fill="var(--carvao)">SALVADOR</text>`
+      + linhas.map((t, i) => `<text x="${bx}" y="${by + 33 + i * 15}" font-family="monospace" font-size="10.5" fill="var(--carvao)">${escapeHTML(t)}</text>`).join("") + `</g>`;
+  }
+  // legenda de tamanho: três círculos de referência no canto
+  const refs = [...new Set([1, Math.max(2, Math.round(maxV / 10)), maxV])];
+  let leg = `<text x="20" y="498" font-family="monospace" font-size="9" fill="var(--carvao)" fill-opacity="0.62">viaturas no município</text>`;
+  let lx = 24;
+  refs.forEach((v) => { const r = raio(v); leg += `<circle cx="${(lx + r).toFixed(1)}" cy="${(566 - r).toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="var(--carvao)" stroke-width="0.8"/><text x="${(lx + r).toFixed(1)}" y="580" text-anchor="middle" font-family="monospace" font-size="9" fill="var(--carvao)">${v}</text>`; lx += 2 * r + 14; });
+  return `<svg viewBox="${MAPA_MUNICIPIOS_CFCR.viewBox}" xmlns="http://www.w3.org/2000/svg">${formas}${circ}${escritos}${destaque}${leg}</svg>`;
+}
+
 function montarEstudoFrota(raiz, E) {
   const N = (n) => Math.round(n).toLocaleString("pt-BR");
   const moeda = (v) => `R$ ${formatarMoedaCompacta(v) || "0"}`;
@@ -13013,13 +13063,12 @@ function montarEstudoFrota(raiz, E) {
     const custoA = porGrupoBase[0] * EST.precoA.c + porGrupoBase[1] * EST.precoA.p + porGrupoBase[2] * EST.precoA.s + porGrupoBase[3] * EST.precoB;
     const custoB = baseTotal * EST.precoB;
     const perdemTodas = unidades.filter((o) => o.situacao === "PERDE TODAS" && o.base > 0).sort((a, b) => a.base - b.base);
-    // reposição de p% da base, começando pelas unidades que perderiam todas as veladas, das menores para as maiores
+    // reposição de p% da base: primeiro UMA viatura para cada unidade que ficaria sem nenhuma velada
+    // (das menores para as maiores, decisão dela em 01/12/2026); o que sobra vai para a reposição geral da base
     const cenarioPara = (p) => {
       const n = Math.round(baseTotal * p);
-      let cum = 0;
-      const lista = [];
-      for (const o of perdemTodas) { cum += o.base; if (cum <= n) lista.push(o); else break; }
-      return { p, n, a: baseTotal ? (n * custoA) / baseTotal : 0, b: baseTotal ? (n * custoB) / baseTotal : 0, cobertas: lista.length, lista };
+      const lista = perdemTodas.slice(0, Math.min(n, perdemTodas.length));
+      return { p, n, a: baseTotal ? (n * custoA) / baseTotal : 0, b: baseTotal ? (n * custoB) / baseTotal : 0, cobertas: lista.length, seguem: perdemTodas.length - lista.length, resto: n - lista.length, lista };
     };
     const cenarios = [0.25, 0.5, 0.75, 1].map(cenarioPara);
     return { total, perde, proprias, cedidas, porProp, porGrupoBase, porGrupoTot, porGrupoBaixa, baseTotal, custoA, custoB, unidades, perdemTodas, cenarios, cenarioPara, safras, safrasBase, porGrupoProp };
@@ -13248,64 +13297,82 @@ function montarEstudoFrota(raiz, E) {
   const maisUm = (lista, sel, chave) => { const top = lista.slice(); sel.forEach((v) => { if (!top.some((l) => l[chave] === v)) { const x = lista.find((l) => l[chave] === v); if (x) top.push(x); } }); return top; };
 
   // ---------- Infográfico do diagnóstico: tamanho do problema, mapa por município, departamentos e safra
-  function infograficoSVG({ C, porMun, depSplit, semMapa, safraGrupos }) {
-    let s = sCab("Inservíveis, 8 anos ou mais e unidades afetadas");
-    s += sRot(30, 90, "O TAMANHO DO PROBLEMA");
-    const x0 = 300, larguraMax = 600, maxV = Math.max(C.total, C.perde, EST.inservis, 1);
-    const barras = [
-      { t: "Descaracterizadas", v: C.total, cor: "var(--tinta)", p: "" },
-      { t: `Fabricadas até ${EST.ano} (a baixar)`, v: C.perde, cor: "var(--terracota)", p: C.total ? ` · ${pct(C.perde, C.total)}` : "" },
-      { t: "Inservíveis (só DEPIN)", v: EST.inservis, cor: "var(--mostarda)", p: filtrosAtivos("dia").length ? " · total informado, sem filtro" : C.perde ? ` · ${pct(EST.inservis, C.perde)} do a baixar` : "" },
-    ];
-    barras.forEach((b, i) => {
-      const y = 102 + i * 36, w = Math.max(b.v / maxV * larguraMax, b.v > 0 ? 3 : 0);
-      s += sTxt(30, y + 16, b.t, 12);
-      if (i === 0) s += sTxt(30, y + 31, `${N(C.porProp[0])} próprias, ${N(C.porProp[1])} cedidas, ${N(C.porProp[2])} locadas${C.porProp[3] ? `, ${N(C.porProp[3])} sem propriedade` : ""}`, 9.5, sFraco);
-      s += `<rect x="${x0}" y="${y}" width="${w.toFixed(1)}" height="24" fill="${b.cor}"><title>${escapeHTML(b.t)}: ${N(b.v)}</title></rect>`;
-      s += `<text x="${(x0 + w + 8).toFixed(1)}" y="${y + 17}" font-family="monospace" font-size="14" font-weight="700" fill="var(--carvao)">${N(b.v)}<tspan font-size="11" font-weight="400" fill-opacity="0.62">${escapeHTML(b.p)}</tspan></text>`;
-    });
-    s += sTxt(30, 226, "Os inservíveis são o total informado e não mudam com os filtros. Sem a lista de placas não dá para saber quantos", 10.5, sFraco);
-    s += sTxt(30, 240, "deles estão entre as viaturas fabricadas até " + EST.ano + ", então as duas contagens não podem ser somadas.", 10.5, sFraco);
-    s += `<line x1="30" y1="256" x2="970" y2="256" stroke="var(--paper-line)"/>`;
+  // Abertura do estudo: o recorte em fluxo (veladas → elegíveis à baixa → base do Estado), os
+  // inservíveis num quadro à parte (não são subconjunto confirmado das elegíveis), o mapa de
+  // viaturas elegíveis em círculos e, ao lado, as unidades que poderiam ficar sem velada.
+  function infograficoSVG({ C, porMun, depSplit, semMapa }) {
+    const dataBase = new Date(E.atualizadoEm || E.geradoEm).toLocaleDateString("pt-BR");
+    const f = textoFiltro("dia");
+    const sem = C.unidades.filter((o) => o.situacao === "PERDE TODAS");
+    const semSal = sem.filter((o) => o.u.mn === "SALVADOR").length;
+    let s = `<rect x="30" y="0" width="64" height="4" fill="var(--mostarda)"/>`
+      + `<text x="30" y="38" font-family="Spectral, Georgia, serif" font-size="25" font-weight="700" fill="var(--carvao)">${N(C.perde)} viaturas veladas atendem ao critério de baixa por idade</text>`
+      + sTxt(30, 58, `Frota da Polícia Civil da Bahia · base de ${dataBase}${f ? " · Filtro: " + f : ""}`.slice(0, 130), 11, sFraco)
+      + `<line x1="30" y1="70" x2="970" y2="70" stroke="var(--paper-line)"/>`;
 
-    const yTopo = 280;
-    s += sRot(30, yTopo, "UNIDADES AFETADAS POR MUNICÍPIO") + sRot(500, yTopo, "VIATURAS A BAIXAR POR DEPARTAMENTO");
-    const yConteudo = yTopo + 12;
-    let altMapa = 120, altDep = 120;
-    const dados = new Map();
-    porMun.forEach((x, nome) => { if (x.perde > 0) dados.set(nome, { cor: "var(--terracota)", rot: N(x.perde), peso: x.perde, op: x.perde >= 10 ? 1 : x.perde >= 4 ? 0.78 : x.perde >= 2 ? 0.55 : 0.35, titulo: `${N(x.perde)} a baixar de ${N(x.t)} descaracterizadas (${pct(x.perde, x.t)})` }); });
-    const sal = porMun.get("SALVADOR");
-    if (dados.size) { const a = aninhar(mapaMunicipiosEstudoSVG(dados, { selecionados: FD.mun, marca: sal && sal.perde ? `${N(sal.perde)} a baixar` : "sem baixa" }), 30, yConteudo, 440, "mun"); s += a.svg; altMapa = a.altura; }
-    else s += sTxt(30, yConteudo + 30, "Nenhum município neste recorte.", 12, sFraco);
-    const yLeg = yConteudo + altMapa + 16;
-    [[0.35, "1 viatura a baixar"], [0.55, "2 a 3"], [0.78, "4 a 9"], [1, "10 ou mais"]].forEach(([op, t], i) => {
-      s += `<rect x="${30 + (i % 2) * 190}" y="${yLeg + Math.floor(i / 2) * 16 - 8}" width="9" height="9" fill="var(--terracota)" fill-opacity="${op}"/>` + sTxt(45 + (i % 2) * 190, yLeg + Math.floor(i / 2) * 16, t, 10);
+    // 1. fluxo do recorte
+    const etapas = [
+      { v: C.total, t: "veladas na frota", sub: "descaracterizadas, sem motos e caminhões", cor: "var(--tinta)" },
+      { v: C.perde, t: "elegíveis à baixa por idade", sub: `fabricadas até ${EST.ano}, 8 anos ou mais`, cor: "var(--terracota)" },
+      { v: C.baseTotal, t: EST.cedidas ? "próprias e cedidas na base" : "próprias na base de reposição", sub: EST.cedidas ? "o que o Estado teria de repor" : "cedidas e locadas não entram", cor: "var(--oliva)" },
+    ];
+    s += sRot(30, 94, "O RECORTE");
+    const larg = 190, gap = 44;
+    etapas.forEach((e, i) => {
+      const x = 30 + i * (larg + gap);
+      s += `<text x="${x}" y="140" font-family="Spectral, Georgia, serif" font-size="40" font-weight="700" fill="var(--carvao)">${N(e.v)}</text>`;
+      s += sTxt(x, 160, e.t, 11, 'font-weight="700"'); sQuebra(e.sub, 28).forEach((t, k) => { s += sTxt(x, 174 + k * 12, t, 9, sFraco); });
+      s += `<rect x="${x}" y="196" width="${larg}" height="6" fill="var(--paper-line)"/><rect x="${x}" y="196" width="${(larg * e.v / Math.max(1, C.total)).toFixed(1)}" height="6" fill="${e.cor}"><title>${N(e.v)} de ${N(C.total)}</title></rect>`;
+      if (i < etapas.length - 1) { const ax = x + larg + 12; s += `<path d="M${ax} 126 H${ax + 18} M${ax + 13} 121 L${ax + 18} 126 L${ax + 13} 131" fill="none" stroke="var(--carvao)" stroke-width="1.4"/>`; }
     });
-    sQuebra("Quanto mais forte a cor, mais viaturas a baixar no município. Salvador aparece em destaque.", 56).forEach((t, i) => { s += sTxt(30, yLeg + 46 + i * 15, t, 10, sFraco); });
-    if (semMapa) s += sTxt(30, yLeg + 76, `${N(semMapa)} viatura(s) em locais sem município no mapa ficam só nos totais.`.slice(0, 64), 10, sFraco);
-    altMapa += semMapa ? 92 : 78;
+    // inservíveis: fora do fluxo, com fio tracejado (não é etapa do recorte)
+    const xi = 735;
+    s += `<line x1="${xi - 18}" y1="84" x2="${xi - 18}" y2="204" stroke="var(--carvao)" stroke-opacity="0.35" stroke-dasharray="3 3"/>`;
+    s += sRot(xi, 94, "FORA DO FLUXO");
+    s += `<text x="${xi}" y="140" font-family="Spectral, Georgia, serif" font-size="40" font-weight="700" fill="var(--carvao)">${N(EST.inservis)}</text>`;
+    s += sTxt(xi, 160, "inservíveis informados", 11, 'font-weight="700"');
+    sQuebra(`Somente DEPIN. Sem a lista de placas, não se sabe quantos também estão entre as ${N(C.perde)} elegíveis.`, 36).forEach((t, i) => { s += sTxt(xi, 174 + i * 12, t, 9, sFraco); });
+    s += `<line x1="30" y1="220" x2="970" y2="220" stroke="var(--paper-line)"/>`;
+
+    // 2. mapa: viaturas elegíveis por município, em círculos
+    const yTopo = 244, yC = yTopo + 10;
+    s += sRot(30, yTopo, "VIATURAS ELEGÍVEIS À BAIXA POR MUNICÍPIO");
+    let altMapa = 120;
+    const dados = new Map();
+    porMun.forEach((x, nome) => { if (x.perde > 0) dados.set(nome, { v: x.perde, titulo: `${N(x.perde)} elegíveis de ${N(x.t)} veladas` }); });
+    const sal = porMun.get("SALVADOR");
+    if (dados.size) { const a = aninhar(mapaCirculosEstudoSVG(dados, { selecionados: FD.mun, marca: sal && sal.perde ? [`${N(sal.perde)} das ${N(C.perde)}`, "elegíveis por idade"] : null }), 30, yC, 540, "mun"); s += a.svg; altMapa = a.altura; }
+    else s += sTxt(30, yC + 30, "Nenhum município neste recorte.", 12, sFraco);
+    if (semMapa) { s += sTxt(30, yC + altMapa + 8, `${N(semMapa)} viatura(s) em locais sem município no mapa ficam só nos totais.`, 10, sFraco); altMapa += 16; }
+
+    // 3. ao lado: unidades que poderiam ficar sem velada e departamentos
+    const xd = 610;
+    s += sRot(xd, yTopo, "UNIDADES QUE PODERIAM FICAR SEM VELADA");
+    s += `<text x="${xd}" y="${yTopo + 50}" font-family="Spectral, Georgia, serif" font-size="44" font-weight="700" fill="var(--terracota)">${N(sem.length)}</text>`;
+    s += sTxt(xd, yTopo + 72, `${N(semSal)} em Salvador · ${N(sem.length - semSal)} nos demais municípios`, 12, 'font-weight="700"');
+    const notaSem = sQuebra(`Estimativa no cenário de baixa: todas as veladas da unidade foram fabricadas até ${EST.ano}. Não é indisponibilidade observada.`, 52);
+    notaSem.forEach((t, i) => { s += sTxt(xd, yTopo + 90 + i * 14, t, 10, sFraco); });
+    let altDep = 90 + notaSem.length * 14 + 18;
+    s += `<line x1="${xd}" y1="${yTopo + altDep - 8}" x2="970" y2="${yTopo + altDep - 8}" stroke="var(--paper-line)"/>`;
+    s += sRot(xd, yTopo + altDep + 12, "ELEGÍVEIS POR DEPARTAMENTO");
+    altDep += 22;
     if (depSplit.length) {
       const top = maisUm(depSplit.slice(0, 10).map(([d, x]) => ({ d, ...x })), FD.dep, "d");
       const dsv = barraHorizontalEmpilhadaSVG(top.map((x) => ({ label: x.d, valores: { "Salvador": x.sal, "Demais municípios": x.dem } })), [{ label: "Salvador", cor: "var(--tinta)" }, { label: "Demais municípios", cor: "var(--terracota)" }], { formatarValor: N, valoresVisiveis: true });
-      const a = aninhar(dsv, 500, yConteudo, 470, "dep", 1.3); s += a.svg; altDep = a.altura;
+      const a = aninhar(dsv, xd, yTopo + altDep, 360, "dep", 1.3); s += a.svg; altDep += a.altura;
       if (depSplit.length > top.length) {
         const sT = top.reduce((a, x) => a + x.sal + x.dem, 0), sA = depSplit.reduce((a, [, x]) => a + x.sal + x.dem, 0);
-        const linhasNota = sQuebra(`Os ${top.length} maiores de ${depSplit.length} departamentos somam ${N(sT)} de ${N(sA)} viaturas a baixar. Os outros ${depSplit.length - top.length} somam ${N(sA - sT)}. Lista completa abaixo.`, 60);
-        linhasNota.forEach((t, i) => { s += sTxt(500, yConteudo + altDep + 14 + i * 15, t, 10, sFraco); });
-        altDep += 8 + linhasNota.length * 15;
+        const ln = sQuebra(`Os ${top.length} maiores de ${depSplit.length} departamentos somam ${N(sT)} de ${N(sA)}. Lista completa no anexo.`, 52);
+        ln.forEach((t, i) => { s += sTxt(xd, yTopo + altDep + 14 + i * 14, t, 10, sFraco); });
+        altDep += 8 + ln.length * 14;
       }
-    } else s += sTxt(500, yConteudo + 30, "Nenhum departamento neste recorte.", 12, sFraco);
-    if (safraGrupos.length) {
-      const ySafra = yConteudo + altDep + 14;
-      s += sRot(500, ySafra, `ANO DE FABRICAÇÃO: O QUE ENTRA NA BAIXA (ATÉ ${EST.ano})`) + (C.porProp[2] ? sTxt(500, ySafra + 14, `Inclui ${N(C.porProp[2])} locadas, que não são compra do Estado.`, 10, sFraco) : "");
-      const a = aninhar(colunaEmpilhadaSVG(safraGrupos, [{ label: "A baixar", cor: "var(--terracota)" }, { label: "Ficam", cor: "var(--tinta)" }], { formatarValor: N, formatarEixoTick: (v) => N(v), substantivoQtd: "veículo", valoresVisiveis: true }), 500, ySafra + (C.porProp[2] ? 22 : 10), 470, "safra", 1.1);
-      s += a.svg; altDep += 14 + (C.porProp[2] ? 22 : 10) + a.altura;
-    }
-    const fim = yConteudo + Math.max(altMapa, altDep) + 10;
-    const rod = [`Fonte: planilha de frota, base de ${new Date(E.atualizadoEm || E.geradoEm).toLocaleDateString("pt-BR")}. Velada é a viatura descaracterizada, sem motos e caminhões.`, "Próprias entram na conta do Estado. Cedidas voltam ao órgão de origem. DEPAF · Polícia Civil da Bahia."];
+    } else { s += sTxt(xd, yTopo + altDep + 20, "Nenhum departamento neste recorte.", 12, sFraco); altDep += 30; }
+
+    const fim = Math.max(yC + altMapa, yTopo + altDep) + 12;
+    const rod = [`Fonte: planilha de frota, base de ${dataBase}. Velada é a viatura descaracterizada, sem motos e caminhões. Elegível à baixa não é baixa feita, e 8 anos de fabricação não dizem o estado de conservação.`, "Próprias entram na conta do Estado. Cedidas voltam ao órgão de origem e locadas são contrato. DEPAF · Polícia Civil da Bahia."];
     s += sRod(fim, rod);
     const Hf = sAlturaRod(fim, rod);
-    return sPoster(Hf, s, [[0, 0, 1000, yTopo - 14], [0, yTopo - 14, 498, altMapa + 32, 200], [498, yTopo - 14, 502, fim - yTopo + 10], [0, fim - 2, 1000, Hf - fim + 2]]);
+    return sPoster(Hf, s, [[0, 0, 1000, 228], [0, yTopo - 18, 590, fim - yTopo + 18, 200], [590, yTopo - 18, 410, fim - yTopo + 18, 200], [0, fim - 2, 1000, Hf - fim + 2]]);
   }
 
   // ---------- 2. Entrou x vai sair, por município (Salvador por departamento, interior por município)
@@ -13422,12 +13489,12 @@ function montarEstudoFrota(raiz, E) {
     const fila = cen.lista.filter((o) => passa(FD.mun, o.u.mn)).slice(0, 7);
     const yf = yC + altDir + 22;
     s += sRot(500, yf, "PRIMEIRAS UNIDADES DA FILA");
-    if (fila.length) fila.forEach((o, i) => { const t = `${i + 1}. ${o.u.n} · ${o.u.m} · ${N(o.base)} viatura(s)`; s += sTxt(500, yf + 18 + i * 15, t.length > 76 ? t.slice(0, 75) + "…" : t, 10); });
+    if (fila.length) fila.forEach((o, i) => { const t = `${i + 1}. ${o.u.n} · ${o.u.m} · 1 de ${N(o.base)}`; s += sTxt(500, yf + 18 + i * 15, t.length > 76 ? t.slice(0, 75) + "…" : t, 10); });
     else s += sTxt(500, yf + 18, "Com este percentual nenhuma unidade do recorte é atendida.", 10, sFraco);
     altDir += 22 + 18 + Math.max(1, fila.length) * 15;
     const fim = yC + Math.max(altMapa, altDir) + 10;
     const pend = noRec.filter((l) => l.a < l.t).sort((a, b) => (b.t - b.a) - (a.t - a.a));
-    const rod3 = [`Leitura: com ${EST.pct}% da reposição, ${N(totA)} de ${N(totT)} unidades deixam de ficar sem nenhuma velada${pend.length ? `. Ficam pendentes ${pend.slice(0, 3).map((l) => `${l.c} (${l.t - l.a})`).join(", ")}${pend.length > 3 ? " e outros" : ""}` : ""}.`, "A fila começa pelas unidades que perderiam todas as veladas, das menores para as maiores, e segue até acabar as viaturas do percentual escolhido. A hipótese A repõe cada viatura por um modelo equivalente e a B usa o preço único.", `Base de reposição: ${EST.cedidas ? "próprias e cedidas" : "só as próprias do Estado"}, fabricação até ${EST.ano}.`];
+    const rod3 = [`Leitura: com ${EST.pct}% da reposição, ${N(totA)} de ${N(totT)} unidades deixam de ficar sem nenhuma velada${pend.length ? `. Ficam pendentes ${pend.slice(0, 3).map((l) => `${l.c} (${l.t - l.a})`).join(", ")}${pend.length > 3 ? " e outros" : ""}` : ""}.`, `A fila dá primeiro uma viatura a cada unidade que ficaria sem nenhuma velada, das menores para as maiores. O que sobra do percentual (${N(cen.resto)} viaturas) vai para a reposição geral da base. A hipótese A repõe cada viatura por um modelo equivalente e a B usa o preço único.`, `Base de reposição: ${EST.cedidas ? "próprias e cedidas" : "só as próprias do Estado"}, fabricação até ${EST.ano}.`];
     s += sRod(fim, rod3);
     const Hf = sAlturaRod(fim, rod3);
     return sPoster(Hf, s, [[0, 0, 1000, yC - 24], [0, yC - 24, 498, altMapa + 30, 200], [498, yC - 24, 502, yI - yC + 8], [498, yI - 14, 502, fim - yI + 14], [0, fim - 2, 1000, Hf - fim + 2]]);
@@ -13544,7 +13611,7 @@ function montarEstudoFrota(raiz, E) {
         const nPerdemTodas = C.unidades.filter((o) => o.situacao === "PERDE TODAS").length;
         let h = `<h1>Estudo técnico: recomposição da frota de viaturas veladas</h1>
           <p class="rel-topo">Gerado em ${data}. Base: planilha de frota, gerada em ${dataBase}. ${filtroTxt ? `Filtros aplicados: ${escapeHTML(filtroTxt)}.` : "Sem filtro: frota toda."}</p>
-          <div class="rel-kpis">${relKpiHTML(N(C.total), "Descaracterizadas", "#1F6FB2")}${relKpiHTML(N(C.perde), `A baixar (até ${EST.ano})`, "#C0432F")}${relKpiHTML(N(C.proprias), "Próprias do Estado", "#1E8A52")}${relKpiHTML(N(C.cedidas), "Cedidas", "#C98A12")}${relKpiHTML(N(nPerdemTodas), "Unidades perdem todas", "#C0432F")}</div>
+          <div class="rel-kpis">${relKpiHTML(N(C.total), "Descaracterizadas", "#1F6FB2")}${relKpiHTML(N(C.perde), `A baixar (até ${EST.ano})`, "#C0432F")}${relKpiHTML(N(C.proprias), "Próprias a baixar", "#1E8A52")}${relKpiHTML(N(C.cedidas), "Cedidas", "#C98A12")}${relKpiHTML(N(nPerdemTodas), "Unidades perdem todas", "#C0432F")}</div>
           <h2>Critérios e como ler este relatório</h2>
           <ol class="rel-criterios">
             <li><b>Base de dados.</b> Planilha de frota, com ${N(E.totais.veiculos)} veículos, gerada em ${dataBase}. O relatório usa sempre o dado do momento em que é gerado.</li>
@@ -13553,14 +13620,17 @@ function montarEstudoFrota(raiz, E) {
             <li><b>Inservíveis.</b> A área informou ${N(EST.inservis)} viaturas inservíveis, por enquanto só do DEPIN (faltam o DEPOM e os demais departamentos). Inservível é a viatura que precisa dar baixa e não consegue, por multa pendente ou falta de vaga no pátio da SAEB. A lista de placas ainda não foi entregue, então não dá para dizer quantos estão entre as ${N(todos.C.perde)} a baixar, e os dois números não devem ser somados.</li>
             <li><b>Investimento.</b> Próprias entregues de 2023 a 2026 com valor informado, incluindo o reboque e o VUC: ${N(todos.I.n)} viaturas e ${moedaExata(todos.I.v)}. A nota técnica traz ${NOTA.viaturas} viaturas e ${moedaExata(NOTA.valor)}: a quantidade ${todos.I.n === NOTA.viaturas ? "bate" : "difere"} e o valor ${Math.abs(NOTA.valor - todos.I.v) < 1 ? `difere em ${moedaExata(Math.abs(NOTA.valor - todos.I.v))}, só arredondamento` : `difere em ${moedaExata(Math.abs(NOTA.valor - todos.I.v))}, diferença que não foi reproduzida com a planilha de hoje`}. Ficam fora ${N(pEnt.veladas + pEnt.caracterizadas)} doações que vieram sem valor, porque não são dinheiro do Estado.</li>
             <li><b>Ritmo e reposição por município.</b> Comparam as veladas entregues (sem motos e caminhões, como a baixa) com as veladas a baixar, e as entregas passam pelos mesmos filtros da baixa. A coluna de quem completa 8 anos mostra elegibilidade. O ano de 2026 está incompleto, porque a base é de ${dataBase}.</li>
-            <li><b>Cenários.</b> A hipótese A repõe cada viatura por um modelo equivalente (compactos pelo Cronos a ${moeda(EST.precoA.c)}, pick-ups pela Ranger a ${moeda(EST.precoA.p)} e SUV pelo Duster a ${moeda(EST.precoA.s)}). A hipótese B usa um preço único de ${moeda(EST.precoB)}. São os preços pagos em 2025 e 2026, a confirmar com o valor vigente da DILOG. A fila começa pelas unidades que perderiam todas as veladas, das menores para as maiores.</li>
+            <li><b>Cenários.</b> A hipótese A repõe cada viatura por um modelo equivalente (compactos pelo Cronos a ${moeda(EST.precoA.c)}, pick-ups pela Ranger a ${moeda(EST.precoA.p)} e SUV pelo Duster a ${moeda(EST.precoA.s)}). A hipótese B usa um preço único de ${moeda(EST.precoB)}. São os preços pagos em 2025 e 2026, a confirmar com o valor vigente da DILOG. A fila dá primeiro uma viatura a cada unidade que ficaria sem nenhuma velada, das menores para as maiores, e o que sobra vai para a reposição geral da base.</li>
             ${op.secoes.has("prev") ? `<li><b>Entregas previstas.</b> Vêm da nota técnica de 14/10/2026, não da planilha de frota. Não entram na conta da baixa, porque a nota não diz quais delas são veladas.</li>` : ""}
             <li><b>Filtros.</b> ${filtroTxt ? `Este relatório foi gerado com: ${escapeHTML(filtroTxt)}. Entregas, baixa das veladas e baixa das caracterizadas passam pelos mesmos filtros, para as razões sempre compararem o mesmo recorte. Os inservíveis são o total informado e não mudam com os filtros.` : "Nenhum filtro aplicado: os números são da frota toda."}</li>
           </ol>`;
-        if (op.secoes.has("info")) h += `<div class="rel-poster">${relLeituraHTML("Mostra o tamanho do problema e onde ele está. As três barras comparam o total de descaracterizadas, as que passam de 8 anos e os inservíveis informados. O mapa pinta cada município pela quantidade de viaturas a baixar, com Salvador em destaque, e os departamentos aparecem separados entre Salvador e os demais municípios.")}${relPaineisHTML(infograficoSVG({ C, ...entradasInfografico() }))}</div>`;
+        if (op.secoes.has("info")) h += `<div class="rel-poster">${relLeituraHTML("Mostra o recorte e onde ele está. No topo, o caminho das veladas da frota até a base que o Estado teria de repor; os inservíveis ficam à parte porque não se sabe quantos estão entre as elegíveis. O mapa mostra as viaturas elegíveis à baixa por município, em círculos do tamanho da quantidade. Ao lado, quantas unidades poderiam ficar sem nenhuma velada e os departamentos.")}${relPaineisHTML(infograficoSVG({ C, ...entradasInfografico() }))}</div>`;
         if (op.secoes.has("ritmo")) h += `<div class="rel-poster">${relLeituraHTML("Responde se o ritmo de entrega cobre o que passa dos 8 anos. À esquerda, o que foi entregue em cada ano contra as safras que completam 8 anos, com o acumulado já elegível embaixo de cada ano. À direita, quanto do estoque ainda precisaria ser reposto se o ritmo se mantiver. Embaixo, veladas e caracterizadas lado a lado, para mostrar se a renovação foi para o mesmo tipo de viatura que sai.")}${relPaineisHTML(ritmoSVG())}</div>`;
         if (op.secoes.has("sai")) h += `<div class="rel-poster">${relLeituraHTML("Mostra onde a reposição recente chegou e onde ainda falta, comparando entregues e a baixar. Salvador aparece por departamento, porque concentra boa parte da frota, e o interior aparece por município.")}${relPaineisHTML(entrouSaiSVG())}</div>`;
-        if (op.secoes.has("cen")) h += `<div class="rel-poster">${relLeituraHTML("Mostra o que acontece se for reposto o percentual escolhido da base: quantas viaturas, quanto custa nas duas hipóteses e quais unidades deixam de ficar sem nenhuma velada.")}${relPaineisHTML(quadroCenarioSVG())}</div>`;
+        if (op.secoes.has("cen")) h += `<div class="rel-poster">${relLeituraHTML("Mostra o que acontece se for reposto o percentual escolhido da base: quantas viaturas, quanto custa nas duas hipóteses e quais unidades deixam de ficar sem nenhuma velada.")}${relPaineisHTML(quadroCenarioSVG())}
+          <h3 style="margin:10px 0 6px;font-size:12px">Os quatro cenários lado a lado</h3>
+          <table class="rel-tabela-un"><thead><tr><th>CENÁRIO</th><th>VIATURAS REPOSTAS</th><th>CUSTO, HIPÓTESE A</th><th>CUSTO, HIPÓTESE B</th><th>SAEM DO ZERO</th><th>SEGUEM SEM VELADA</th></tr></thead><tbody>${C.cenarios.map((c) => `<tr><td><b>${Math.round(c.p * 100)}%</b></td><td>${N(c.n)}</td><td>${moedaExata(c.a)}</td><td>${moedaExata(c.b)}</td><td>${N(c.cobertas)} de ${N(C.perdemTodas.length)}</td><td>${N(c.seguem)}</td></tr>`).join("")}</tbody></table>
+          <p class="rel-legenda-quadro" style="margin-top:6px">Base de reposição: ${N(C.baseTotal)} viaturas. A fila dá primeiro uma viatura a cada unidade que ficaria sem nenhuma velada; o resto vai para a reposição geral.</p></div>`;
         if (op.secoes.has("inv")) {
           h += `<div class="rel-secao-nova"><h2>Investimento realizado, 2023 a 2026</h2>
             <div class="rel-kpis">${relKpiHTML(N(I.n), "Viaturas incorporadas", "#1F6FB2")}${relKpiHTML(moeda(I.v), "Investido", "#1E8A52")}${relKpiHTML(N(I.nVel), "Veladas no recorte", "#C98A12")}${relKpiHTML(I.n - I.sv > 0 ? moeda(I.v / (I.n - I.sv)) : "R$ 0", "Valor médio por viatura", "#7C5CBF")}</div>
@@ -13606,7 +13676,7 @@ function montarEstudoFrota(raiz, E) {
       <label class="es-rel-opcao"><input type="radio" name="es-rel-filtro" value="todos"${filtroTela ? "" : " checked"}><span><b>Frota toda, sem filtro</b><br>Ignora os filtros da tela e usa todos os dados.</span></label>
       <h4 class="es-subtitulo">O que incluir</h4>
       ${opcao("es-rel-crit", "Critérios e como ler", "Sempre incluído: base, regras de velada, baixa, investimento e cenários.", true, true)}
-      ${opcao("es-rel-info", "Infográfico: inservíveis, 8 anos ou mais e unidades afetadas", "O tamanho do problema, o mapa por município e os departamentos.")}
+      ${opcao("es-rel-info", "Abertura: o recorte e onde ele está", "Veladas, elegíveis à baixa e base do Estado; mapa das elegíveis e unidades que poderiam ficar sem velada.")}
       ${opcao("es-rel-ritmo", "O ritmo de reposição cobre a baixa?", "Entregas contra safras que completam 8 anos, veladas e caracterizadas lado a lado.")}
       ${opcao("es-rel-sai", "Entrou × vai sair, por município", "Onde a reposição chegou e onde falta, com Salvador por departamento.")}
       ${opcao("es-rel-cen", "Quadro de cenários", `Reposição de <input type="number" id="es-rel-pct" min="5" max="100" step="5" value="${EST.pct}" style="width:64px"> % da base: custo e unidades que saem do zero.`)}
@@ -13711,7 +13781,7 @@ function montarEstudoFrota(raiz, E) {
     <div class="kpi-row">
       ${cartao("viatura", "Descaracterizadas", N(C.total), "var(--tinta)", "sem motos e caminhões")}
       ${cartao("alerta", "A baixar", N(C.perde), "var(--terracota)", `${pct(C.perde, C.total)} das descaracterizadas`)}
-      ${cartao("escudo", "Próprias do Estado", N(C.proprias), "var(--oliva)", "base da reposição")}
+      ${cartao("escudo", "Próprias a baixar", N(C.proprias), "var(--oliva)", `de ${N(C.porProp[0])} próprias; base da reposição`)}
       ${cartao("link", "Cedidas", N(C.cedidas), "var(--mostarda)", "fora da conta do Estado")}
       ${cartao("predio", "Unidades perdem todas", N(nPerdemTodas), "var(--terracota)", `${nPerdemParte} perdem parte, de ${C.unidades.length}`)}
     </div>
@@ -13819,7 +13889,7 @@ function montarEstudoFrota(raiz, E) {
     <div class="dash-filtros" style="margin:14px 0 10px"><div class="dash-filtro" style="min-width:280px"><label for="es-pct">PERCENTUAL DA REPOSIÇÃO: <span id="es-pct-val">${EST.pct}%</span></label><input type="range" id="es-pct" min="5" max="100" step="5" value="${EST.pct}" style="width:100%"></div></div>
     <div class="dash-chart-box es-caixa es-info" data-nome="quadro-de-cenarios" data-escopo="dia" data-dim=""><div class="es-grafico">${quadroCenarioSVG()}</div></div>
     <div class="es-seq">
-      <div class="dash-chart-box"><h4>Cenários por percentual da reposição</h4>${botaoTabela("es-tab-cenarios", "estudo-frota-cenarios.png")}<div id="es-tab-cenarios"><table class="dash-tabela"><thead><tr><th>CENÁRIO</th><th>VIATURAS</th><th>HIPÓTESE A</th><th>HIPÓTESE B</th><th>UNIDADES SEM ZERO VELADA</th></tr></thead><tbody>${C.cenarios.map((c) => `<tr><td><b>${Math.round(c.p * 100)}%</b></td><td>${N(c.n)}</td><td>${moeda(c.a)}</td><td>${moeda(c.b)}</td><td>${c.cobertas} de ${C.perdemTodas.length}</td></tr>`).join("")}</tbody></table></div><p class="dash-chart-hint" style="margin-top:10px">A ordem de reposição começa pelas unidades que perderiam todas as veladas, das menores para as maiores. Repor uma viatura para cada uma das ${C.perdemTodas.length} unidades nessa situação (${C.perdemTodas.length} viaturas, de ${moeda(C.perdemTodas.length * EST.precoA.c)} a ${moeda(C.perdemTodas.length * EST.precoB)}) tira todas do zero.</p></div>
+      <div class="dash-chart-box"><h4>Cenários por percentual da reposição</h4>${botaoTabela("es-tab-cenarios", "estudo-frota-cenarios.png")}<div id="es-tab-cenarios"><table class="dash-tabela"><thead><tr><th>CENÁRIO</th><th>VIATURAS</th><th>HIPÓTESE A</th><th>HIPÓTESE B</th><th>SAEM DO ZERO</th><th>SEGUEM SEM VELADA</th></tr></thead><tbody>${C.cenarios.map((c) => `<tr><td><b>${Math.round(c.p * 100)}%</b></td><td>${N(c.n)}</td><td>${moeda(c.a)}</td><td>${moeda(c.b)}</td><td>${c.cobertas} de ${C.perdemTodas.length}</td><td>${c.seguem}</td></tr>`).join("")}</tbody></table></div><p class="dash-chart-hint" style="margin-top:10px">A fila dá primeiro uma viatura a cada uma das ${C.perdemTodas.length} unidades que ficariam sem nenhuma velada (${C.perdemTodas.length} viaturas, de ${moeda(C.perdemTodas.length * EST.precoA.c)} a ${moeda(C.perdemTodas.length * EST.precoB)}). O que sobra do percentual vai para a reposição geral da base.</p></div>
       ${caixa("cenarios-de-investimento", "Custo de cada cenário", C.baseTotal ? barraHorizontalComEixoSVG(cenCats, { cor: (c) => cenarioCores[c.k], rotuloExtra: (c) => `(${N(c.n)} ${c.n === 1 ? "viatura" : "viaturas"})`, valoresVisiveis: true, ...GRANDE }) : vazio, "Azul é a hipótese A, roxo é a hipótese B." + dicaFiltro("dia"), "dia", "")}
     </div>
 
@@ -13834,7 +13904,7 @@ function montarEstudoFrota(raiz, E) {
         subtitulo: "Primeiro o diagnóstico da frota atual, depois a evolução dos investimentos, a reposição e os cenários. Cada seção abre sob demanda.",
         secoes: [
           { tipo: "Diagnóstico da frota atual", itens: [
-            { id: "diag-info", titulo: "Infográfico: inservíveis, 8 anos ou mais e unidades afetadas", etiqueta: "Eixo 2", sub: "O tamanho do problema, o mapa por município e os departamentos, num quadro só.", render: () => PARTES.info, depois: posRender },
+            { id: "diag-info", titulo: "Abertura: o recorte e onde ele está", etiqueta: "Eixo 2", sub: "Veladas, elegíveis à baixa e base do Estado; mapa das elegíveis e unidades que poderiam ficar sem velada.", render: () => PARTES.info, depois: posRender },
             { id: "diag-det", titulo: "Da frota toda até a base do Estado", etiqueta: "Eixo 2", sub: "Funil de critérios, safras de fabricação, tipo de veículo e departamento.", render: () => PARTES.det, depois: posRender },
             { id: "diag-uni", titulo: "Unidades, da que mais perde para a que menos perde", etiqueta: "Eixo 2", sub: "Tabela com todas as unidades e a situação de cada uma.", render: () => PARTES.uni, depois: posRender },
           ] },
