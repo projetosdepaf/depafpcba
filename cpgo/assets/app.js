@@ -182,7 +182,7 @@
           if (r.apuracao_parcial) v = ' · apuração parcial até 30/06, sem comparar com a meta anual';
           else if (r.apurado != null && r.planejado != null) { const ok = pol > 0 ? r.apurado >= r.planejado : r.apurado <= r.planejado; v = ok ? ' · dentro do planejado' : ' · fora do planejado'; }
           const ns = r.planejado == null && r.apurado == null;
-          ul.append(h('li', null, ns ? `${r.ano}: NS · não se aplica no período` : `${r.ano}: planejado ${r.planejado == null ? 'NS' : fmtN(r.planejado, un)} · apurado ${r.apurado == null ? 'sem apuração' : fmtN(r.apurado, un)}${v}`));
+          ul.append(h('li', null, ns ? `${r.ano}: NS · não se apurava no período` : `${r.ano}: planejado ${r.planejado == null ? 'NS' : fmtN(r.planejado, un)} · apurado ${r.apurado == null ? 'sem apuração' : fmtN(r.apurado, un)}${v}`));
           if (r.nota) ul.append(h('li', 'nota', r.nota));
         });
         box.append(ul); tem = true;
@@ -367,6 +367,166 @@
 
   const render = () => { renderTop(); renderVista(); };
 
+  // ---------- relatório em PDF ----------
+  // Página pronta para imprimir ou salvar como PDF, com o ano e o recorte da tela. Explica a cadeia
+  // programa → compromisso → iniciativa → entrega e separa o andamento das entregas do que os indicadores mediram.
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const CSS_REL = `
+    @page{size:A4;margin:12mm}
+    *{box-sizing:border-box}
+    body{margin:0 auto;max-width:190mm;font:10.5px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:#1d2426;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h1{font:700 24px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 4px}
+    h2{font:700 15px/1.25 "Bricolage Grotesque",system-ui,sans-serif;margin:22px 0 6px;padding-top:8px;border-top:1.5px solid #1d2426}
+    h3{font:700 12px/1.3 system-ui,sans-serif;margin:14px 0 4px}
+    h4{font:700 10.5px/1.3 system-ui,sans-serif;margin:10px 0 2px}
+    p{margin:4px 0}
+    .topo{color:#56625f;margin-bottom:10px}
+    .quebra{page-break-before:always}
+    .cadeia{display:grid;grid-template-columns:120px 1fr;gap:3px 14px;margin:8px 0}
+    .cadeia dt{font-weight:700}
+    .cadeia dd{margin:0;color:#33403f}
+    ul.crit{padding-left:16px;margin:6px 0}
+    ul.crit li{margin:4px 0}
+    table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+    th{text-align:left;font-size:8px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid #1d2426;padding:4px 6px 4px 0;vertical-align:bottom}
+    td{padding:3px 6px 3px 0;border-bottom:1px solid #e2e6e5;vertical-align:top;font-size:9.5px}
+    td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .comp{page-break-before:always}
+    .ini{margin:12px 0 4px;padding-top:6px;border-top:1px solid #9aa5a7}
+    .ent{break-inside:avoid;margin:8px 0 10px;padding-left:10px;border-left:1px solid #c9d0cf}
+    .ent .cab{display:flex;justify-content:space-between;gap:10px}
+    .ent .cab b{font-size:10.5px}
+    .cod{font-family:ui-monospace,monospace;color:#56625f;font-size:9px;margin-right:4px}
+    .anos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0}
+    .anos div{font-size:9px;color:#33403f}
+    .anos small{display:block;font-weight:700;color:#1d2426;font-size:9px}
+    .med{font-size:9.5px;margin:3px 0;color:#33403f}
+    .med b{color:#1d2426}
+    .s-conc{color:#1e7d45}.s-and{color:#2b5ca8}.s-nao{color:#b23a2f}.s-sem{color:#6b7280}.s-desc{color:#6b7280;text-decoration:line-through}
+    .nota{color:#56625f;font-size:9.5px}
+    .bt{position:fixed;top:10px;right:10px;padding:8px 12px;border:2px solid #1d2426;background:#fff;font-weight:700;cursor:pointer}
+    @media print{.bt{display:none}}`;
+  const clsSit = (g) => ({ 'Concluída': 's-conc', 'Em andamento': 's-and', 'Não iniciada': 's-nao', 'Sem registro': 's-sem', 'Descontinuada': 's-desc' }[g] || '');
+  const grpDe = (x) => (x === 'Iniciada' || x === 'Em execução' ? 'Em andamento' : x);
+
+  const relatorioHTML = () => {
+    const Y = Math.min(S.year, 2026), E = D.entregas.filter(passBase);
+    const recorte = [S.comp && (() => { const e = D.entregas.find((x) => x.id_compromisso === S.comp); return `compromisso ${e.cod_compromisso} · ${e.compromisso}`; })(), S.usp && `unidade ${S.usp}`].filter(Boolean).join(' e ');
+    const conta = (rs, y) => { const o = { 'Concluída': 0, 'Em andamento': 0, 'Não iniciada': 0, 'Sem registro': 0, 'Descontinuada': 0 }; rs.forEach((e) => { o[grpDe(st(e, y))]++; }); return o; };
+    const COLS = ['Concluída', 'Em andamento', 'Não iniciada', 'Sem registro', 'Descontinuada'];
+    const linhaConta = (rot, rs, y) => { const c = conta(rs, y); return `<tr><td>${rot}</td><td class="n">${nf.format(rs.length)}</td>${COLS.map((k) => `<td class="n">${c[k] || ''}</td>`).join('')}<td class="n">${rs.length ? pf.format(c['Concluída'] / rs.length) : '—'}</td></tr>`; };
+    const cabConta = (rot) => `<tr><th>${rot}</th><th class="n">Entregas</th><th class="n">Concluídas</th><th class="n">Em andamento</th><th class="n">Não iniciadas</th><th class="n">Sem registro</th><th class="n">Descontinuadas</th><th class="n">% concluídas</th></tr>`;
+    const agrupa = (rs, key) => { const m = new Map(); rs.forEach((e) => { const k = key(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return [...m.entries()]; };
+
+    let h = `<button class="bt" onclick="window.print()">Imprimir / salvar como PDF</button>
+      <h1>Programa 437 · Bahia mais Segura</h1>
+      <p class="topo">Monitoramento das entregas da Polícia Civil da Bahia no PPA 2024–2027. Situação no fim de ${Y}${S.year > 2026 ? ' (2027 ainda sem registro)' : ''}${Y === 2026 ? ', com o que a planilha registra até agora' : ''}. ${recorte ? `Recorte: ${esc(recorte)}.` : 'Todas as entregas da PCBA.'} Gerado em ${new Date().toLocaleDateString('pt-BR')} a partir da planilha de monitoramento do PPA.</p>
+
+      <h2>Como o PPA se organiza</h2>
+      <dl class="cadeia">
+        <dt>Programa</dt><dd>O nível mais amplo: 437 · Bahia mais Segura. Tem indicadores próprios (taxa de CVLI, armas apreendidas, vitimização policial), que medem a segurança pública como um todo. Eles não são atribuídos a nenhuma iniciativa ou entrega da Polícia Civil.</dd>
+        <dt>Compromisso</dt><dd>Grande objetivo do programa, com código da planilha (por exemplo, 02 · Criminalidade violenta e organizações criminosas). Reúne iniciativas.</dd>
+        <dt>Iniciativa</dt><dd>Linha de ação dentro do compromisso, com o código da planilha (por exemplo, 012 · Estruturar modelo de atendimento Padrão SAC nas delegacias). Agrupa as entregas. Algumas têm um indicador de resultado, que mede o efeito do conjunto das entregas dela.</dd>
+        <dt>Entrega</dt><dd>O que a unidade se comprometeu a fazer: implantar, adquirir, capacitar. Tem uma unidade responsável (USP), uma meta do PPA para os quatro anos e a situação registrada em cada ano.</dd>
+        <dt>Indicador</dt><dd>O que é medido, com unidade e sentido (se mais é melhor ou se menos é melhor). Pode medir a própria entrega ou o resultado da iniciativa.</dd>
+        <dt>Meta</dt><dd>Há duas. A meta do PPA da entrega é o total previsto para 2024–2027. A meta anual do indicador é o valor planejado para aquele ano, que fica ao lado do valor apurado.</dd>
+      </dl>
+      <p>O relatório separa duas perguntas que a planilha põe lado a lado: <b>o que foi feito</b> (andamento de cada entrega, por unidade e ano) e <b>o que foi medido</b> (planejado e apurado de cada indicador). Quando uma entrega e um indicador estão ligados, a ligação indica contribuição: o indicador pode mudar por outros motivos além da entrega.</p>
+
+      <h2>Critérios e observações</h2>
+      <ul class="crit">
+        <li><b>Situação da entrega.</b> Vem do status que a planilha registra em cada ano: não iniciada, iniciada, em execução, concluída ou descontinuada. Neste relatório, iniciada e em execução contam juntas como <b>em andamento</b>. Sem nenhum status no ano, a entrega aparece como <b>sem registro</b>.</li>
+        <li><b>A situação não volta atrás.</b> A planilha costuma anotar só o que mudou, então um ano em branco ou com zero depois de um avanço não significa que a entrega voltou ao começo. O relatório mantém a situação do ano anterior e avisa "mantido do ano anterior". A exceção é a descontinuada, que vale a partir do ano em que foi marcada.</li>
+        <li><b>Números e indicadores conferem o status.</b> A situação foi conferida com a quantidade informada, a meta do PPA e o indicador ligado à entrega. Quando a quantidade alcança a meta, a entrega conta como concluída mesmo que o status escrito na planilha seja outro, e o caso traz uma observação. Um indicador com valor apurado mostra que a ação aconteceu, então a entrega dele não fica como não iniciada.</li>
+        <li><b>Total acumulado ou quantidade do ano.</b> A planilha escreve a quantidade de dois jeitos. Às vezes é o total que já existe (2, 3, 4 quer dizer que hoje são 4); às vezes é o que entrou em cada ano (4, 1, 0 soma 5). O relatório indica qual leitura usou em cada entrega, e as duvidosas ficam marcadas para confirmar com a EGPP.</li>
+        <li><b>NS.</b> Na meta ou no indicador, NS quer dizer que naquele momento do PPA aquilo não se apurava. NS não é zero nem falta de dado: vazio quer dizer que não houve apuração e zero é um valor medido.</li>
+        <li><b>Apuração de ${2026}.</b> Os valores de 2026 vão até 30/06 e não são comparados com a meta do ano inteiro.</li>
+        <li><b>USP.</b> É a unidade responsável pela entrega. Duas entregas estão com a USP em branco na planilha (Centro Policial de Cidadania e Diversidade e Realizar operação); o relatório usa a unidade do bloco em que elas estão e marca isso no detalhe.</li>
+        <li><b>Indicadores do programa</b> aparecem numa seção própria e não entram na avaliação de nenhuma entrega.</li>
+      </ul>
+
+      <h2>Visão geral</h2>
+      <table><thead>${cabConta('Ano')}</thead><tbody>${[2024, 2025, 2026].map((y) => linhaConta(String(y), E, y)).join('')}</tbody></table>
+      <h3>Por compromisso, no fim de ${Y}</h3>
+      <table><thead>${cabConta('Compromisso')}</thead><tbody>${agrupa(E, (e) => e.id_compromisso).sort((a, b) => a[0].localeCompare(b[0])).map(([, rs]) => linhaConta(`<span class="cod">${esc(rs[0].cod_compromisso)}</span>${esc(rs[0].compromisso)}`, rs, Y)).join('')}</tbody></table>
+      <h3>Por unidade responsável (USP), no fim de ${Y}</h3>
+      <table><thead>${cabConta('USP')}</thead><tbody>${agrupa(E, (e) => e.usp || 'Sem USP').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([u, rs]) => linhaConta(esc(u), rs, Y)).join('')}</tbody></table>`;
+
+    // detalhe: compromisso → iniciativa → entrega
+    const indLinhas = (lista) => {
+      const ids = [...new Set(lista.map((r) => r.id_indicador))];
+      return ids.map((id) => {
+        const ind = lista.filter((r) => r.id_indicador === id).sort((a, z) => a.ano - z.ano), un = ind[0].unidade, pol = ind[0].polaridade === -1 ? -1 : 1;
+        const anos = ind.map((r) => {
+          if (r.planejado == null && r.apurado == null) return `${r.ano}: NS, não se apurava`;
+          let v = '';
+          if (r.apuracao_parcial) v = ', parcial até 30/06';
+          else if (r.apurado != null && r.planejado != null) v = (pol > 0 ? r.apurado >= r.planejado : r.apurado <= r.planejado) ? ', dentro do planejado' : ', fora do planejado';
+          return `${r.ano}: planejado ${r.planejado == null ? 'NS' : fmtN(r.planejado, un)}, apurado ${r.apurado == null ? 'sem apuração' : fmtN(r.apurado, un)}${v}`;
+        }).join(' · ');
+        const notas = ind.filter((r) => r.nota).map((r) => `<p class="nota">${r.ano}: ${esc(r.nota)}</p>`).join('');
+        return `<p class="med"><b>${esc(ind[0].curto)}</b> (${esc(id)}). Meta do PPA: ${fmtN(ind[0].meta_ppa, un)}${pol < 0 ? ', quanto menor, melhor' : ''}. ${anos}.</p><p class="nota">Na planilha: “${esc(ind[0].indicador.trim().replace(/\s*-\s*$/, ''))}”.</p>${notas}`;
+      }).join('');
+    };
+    agrupa(E, (e) => e.id_compromisso).sort((a, b) => a[0].localeCompare(b[0])).forEach(([, rc]) => {
+      h += `<div class="comp"><h2><span class="cod">${esc(rc[0].cod_compromisso)}</span>${esc(rc[0].compromisso)}</h2><p class="nota">${esc(rc[0].compromisso_completo || '')}</p>`;
+      agrupa(rc, (e) => e.id_iniciativa).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true })).forEach(([iid, ri]) => {
+        const res = D.indicadores.filter((r) => r.tipo === 'resultado' && r.id_iniciativa === iid);
+        const c = conta(ri, Y);
+        h += `<div class="ini"><h3><span class="cod">${esc(ri[0].cod_iniciativa)}</span>${esc(ri[0].iniciativa)}</h3>
+          <p class="nota">${plural(ri.length, 'entrega', 'entregas')}: ${COLS.filter((k) => c[k]).map((k) => `${c[k]} ${k.toLowerCase()}`).join(', ')}, no fim de ${Y}.</p>
+          ${res.length ? `<h4>Resultado da iniciativa</h4><p class="nota">Mede o efeito do conjunto das entregas desta iniciativa, não de uma só.</p>${indLinhas(res)}` : ''}`;
+        ri.forEach((e) => {
+          const g = grpDe(st(e, Y)), q = e.qtd || {}, anosQ = [2024, 2025, 2026].filter((y) => q[y] != null);
+          const indE = D.indicadores.filter((r) => r.tipo === 'entrega' && r.entregas.includes(e.id_entrega));
+          let qtd = '';
+          if (e.meta_num != null && anosQ.length) {
+            const anual = e.qtd_tipo === 'anual', tot = e.qtd_total;
+            qtd = `<p class="med"><b>${anual ? 'Quantidade por ano' : 'Total informado em cada ano'}:</b> ${anosQ.map((y) => `${y}: ${nf.format(q[y])}`).join(' · ')}. ${anual ? 'Soma dos anos' : 'Posição mais recente'}: ${tot > e.meta_num ? `${nf.format(tot)}, acima da meta de ${nf.format(e.meta_num)}` : `${nf.format(tot)} de ${nf.format(e.meta_num)} da meta (${pf.format(tot / e.meta_num)})`}.</p>`;
+          }
+          const usp = e.usp_inferida ? `${esc(e.usp)} (em branco na planilha; atribuída pelo bloco)` : esc(e.usp || 'Sem USP');
+          h += `<div class="ent"><div class="cab"><b><span class="cod">${esc(e.id_entrega)}</span>${esc(e.entrega)}</b><span class="${clsSit(g)}" style="white-space:nowrap;font-weight:700">${esc(st(e, Y))}</span></div>
+            <p class="nota">USP: ${usp} · Meta do PPA: ${esc(fmtMeta(e.meta_ppa))} · Linha ${esc(e.linha_planilha ?? '—')} da planilha</p>
+            <div class="anos">${[2024, 2025, 2026].map((y) => `<div><small class="${clsSit(grpDe(st(e, y)))}">${y}: ${esc(st(e, y))}${carried(e, y) ? ' (mantido do ano anterior)' : ''}</small>${esc(e['texto_' + y] || '—')}</div>`).join('')}</div>
+            ${qtd}
+            ${indE.length ? `<h4>Indicador desta entrega</h4>${indLinhas(indE)}` : ''}
+            ${e.ind_ns ? `<p class="med">Sem indicador de compromisso: a planilha marca NS nesta entrega.</p>` : ''}
+            ${e.observacao ? `<p class="med"><b>Observação:</b> ${esc(e.observacao)}</p>` : ''}
+            ${D.processos.filter((p) => p.id_entrega === e.id_entrega).map((p) => `<p class="med"><b>Aquisição:</b> ${esc(p.etapa)} · ${esc(p.objeto)} · processo ${esc(p.processo)}</p>`).join('')}
+          </div>`;
+        });
+        h += `</div>`;
+      });
+      h += `</div>`;
+    });
+
+    if (D.programa && D.programa.length) {
+      const nomes = [...new Set(D.programa.map((p) => p.indicador))];
+      const per = [...new Set(D.programa.map((p) => p.periodo))];
+      h += `<div class="quebra"><h2>Indicadores do programa</h2>
+        <p>Medem a segurança pública na Bahia como um todo, com a contribuição de vários órgãos. Não são atribuídos a nenhuma entrega da Polícia Civil e não entram na avaliação das entregas acima.</p>
+        <table><thead><tr><th>Indicador</th><th>Unidade</th>${per.map((x) => `<th class="n">${esc(x)}</th>`).join('')}<th>Sentido</th></tr></thead><tbody>
+        ${nomes.map((n) => { const L = D.programa.filter((p) => p.indicador === n); return `<tr><td>${esc(n)}</td><td>${esc(L[0].unidade)}</td>${per.map((x) => { const r = L.find((p) => p.periodo === x); return `<td class="n">${r ? esc(r.valor_original) : '—'}</td>`; }).join('')}<td>${L[0].polaridade === -1 ? 'quanto menor, melhor' : 'quanto maior, melhor'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    }
+
+    if (D.alertas && D.alertas.length) {
+      const A = D.alertas.filter((a) => E.some((e) => e.id_entrega === a.id_entrega));
+      h += `<div class="quebra"><h2>Pontos da planilha para confirmar com a EGPP (${nf.format(A.length)})</h2>
+        <p>Leituras ambíguas, saltos entre anos e entregas sem atualização. Servem para a conferência da planilha, não mudam os números acima.</p>
+        <table><thead><tr><th>Entrega</th><th>USP</th><th>Linha</th><th>Tipo</th><th>O que foi visto</th></tr></thead><tbody>
+        ${A.map((a) => `<tr><td><span class="cod">${esc(a.id_entrega)}</span>${esc(a.entrega)}</td><td>${esc(a.usp || '—')}</td><td class="n">${esc(a.linha_planilha ?? '—')}</td><td>${esc(a.tipo)}</td><td>${esc(a.alerta)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    return h;
+  };
+
+  const abrirRelatorio = () => {
+    const w = window.open('', '_blank');
+    if (!w) { alert('O navegador bloqueou a nova aba. Permita pop-ups para este site e tente de novo.'); return; }
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>PPA 2024–2027 · Polícia Civil da Bahia · relatório</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style>${CSS_REL}</style></head><body>${relatorioHTML()}</body></html>`);
+    w.document.close();
+  };
+
   // ---------- painel recolhível ----------
   const setCollapsed = (v) => {
     const app = $('#app'), btn = $('#collapse');
@@ -388,6 +548,7 @@
     $('#f-usp').addEventListener('change', (e) => { S.usp = e.target.value; S.path = []; render(); });
     $('#f-clear').addEventListener('click', () => { S.comp = ''; S.usp = ''; S.stage = ''; $('#f-comp').value = ''; $('#f-usp').value = ''; S.path = []; render(); });
     $$('[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; renderVista(); }));
+    $('#rel-pdf').addEventListener('click', abrirRelatorio);
     $('#d-order').addEventListener('change', (e) => { S.order = e.target.value; S.path = []; renderDecomp(); });
     $$('[data-sort]').forEach((b) => b.addEventListener('click', () => { S.sort = b.dataset.sort; $$('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderDecomp(); }));
     $('#collapse').addEventListener('click', () => { setCollapsed(!$('#app').classList.contains('collapsed')); setTimeout(() => { if (S.view === 'arvore') renderDecomp(); }, reduce ? 0 : 280); });
@@ -403,6 +564,8 @@
       $('#decomp').replaceChildren(h('p', 'empty', 'Não foi possível carregar os dados.'));
       return;
     }
+    // indicadores do programa e pontos para conferir: só o relatório usa, e ele funciona sem eles
+    await Promise.all(['programa', 'alertas'].map((n) => fetch(`data/${n}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((x) => { D[n] = x; })));
     Array.from(new Map(D.entregas.map((e) => [e.id_compromisso, [e.cod_compromisso, e.compromisso]])).entries()).sort()
       .forEach(([id, [cod, nm]]) => $('#f-comp').append(new Option(`${cod} · ${nm}`, id)));
     Array.from(new Set(D.entregas.map((e) => e.usp).filter(Boolean))).sort().forEach((u) => $('#f-usp').append(new Option(u, u)));
