@@ -4,7 +4,7 @@
   'use strict';
 
   // ---------- estado ----------
-  const S = { year: 2026, comp: '', usp: '', stage: '', order: 'cadeia', sort: 'risco', path: [] };
+  const S = { year: 2026, comp: '', usp: '', stage: '', view: 'arvore', order: 'cadeia', sort: 'risco', path: [], aberto: new Set(), det: null };
   const D = {};
   const STAGES = ['Não iniciada', 'Iniciada', 'Em execução', 'Concluída', 'Descontinuada', 'Sem registro'];
   const FILL = { 'Não iniciada': 0, 'Iniciada': 0.25, 'Em execução': 0.5, 'Concluída': 1 };
@@ -178,13 +178,18 @@
         const ul = h('ul', 'nums-i');
         ind.forEach((r) => {
           const pol = r.polaridade === -1 ? -1 : 1; let v = '';
-          if (r.apurado != null && r.planejado != null) { const ok = pol > 0 ? r.apurado >= r.planejado : r.apurado <= r.planejado; v = ok ? ' · dentro do planejado' : ' · fora do planejado'; }
-          ul.append(h('li', null, `${r.ano}: planejado ${r.planejado == null ? 'NS (não apurado no período)' : fmtN(r.planejado, un)} · apurado ${r.apurado == null ? (r.planejado == null ? 'NS' : 'sem apuração') : fmtN(r.apurado, un)}${r.apuracao_parcial ? ' (parcial)' : ''}${v}`));
+          // apuração parcial (2026, corte em 30/06) não é comparada com a meta do ano inteiro
+          if (r.apuracao_parcial) v = ' · apuração parcial até 30/06, sem comparar com a meta anual';
+          else if (r.apurado != null && r.planejado != null) { const ok = pol > 0 ? r.apurado >= r.planejado : r.apurado <= r.planejado; v = ok ? ' · dentro do planejado' : ' · fora do planejado'; }
+          const ns = r.planejado == null && r.apurado == null;
+          ul.append(h('li', null, ns ? `${r.ano}: NS · não se aplica no período` : `${r.ano}: planejado ${r.planejado == null ? 'NS' : fmtN(r.planejado, un)} · apurado ${r.apurado == null ? 'sem apuração' : fmtN(r.apurado, un)}${v}`));
+          if (r.nota) ul.append(h('li', 'nota', r.nota));
         });
         box.append(ul); tem = true;
       });
     };
     blocoInd('Indicador desta entrega', 'Mede o que a própria entrega faz.', D.indicadores.filter((r) => r.tipo === 'entrega' && r.entregas.includes(e.id_entrega)));
+    if (e.ind_ns) { box.append(h('p', 'nums-l', 'Sem indicador de compromisso: a planilha marca NS nesta entrega.')); tem = true; }
     blocoInd('Resultado da iniciativa', 'Mede o efeito do conjunto das entregas da iniciativa, não só desta.', D.indicadores.filter((r) => r.tipo === 'resultado' && r.id_iniciativa === e.id_iniciativa));
     return tem ? box : null;
   };
@@ -289,7 +294,80 @@
   };
   const scrollToEnd = () => { const sc = $('.decomp-scroll'); if (sc) sc.scrollTo({ left: sc.scrollWidth, behavior: reduce ? 'auto' : 'smooth' }); };
 
-  const render = () => { renderTop(); renderDecomp(); };
+
+  // ---------- visões: barras por USP e matriz ano a ano ----------
+  const GRUPOS = [['Concluída', 'concluídas', 'g-conc'], ['Em andamento', 'em andamento', 'g-and'], ['Não iniciada', 'não iniciadas', 'g-nao'], ['Sem registro', 'sem registro', 'g-sem'], ['Descontinuada', 'descontinuadas', 'g-desc']];
+  const grpY = (e, y) => { const x = st(e, y); return x === 'Iniciada' || x === 'Em execução' ? 'Em andamento' : x; };
+  const corDe = (g) => (GRUPOS.find((x) => x[0] === g) || ['', '', 'g-sem'])[2];
+  const legenda = () => { const lg = h('div', 'v-lg'); GRUPOS.forEach(([, lab, cls]) => { const i = h('span'); i.append(h('i', cls), document.createTextNode(lab)); lg.append(i); }); return lg; };
+
+  const renderUsp = () => {
+    const box = $('#v-usp'); box.replaceChildren();
+    const E = ents();
+    box.append(h('h2', 'v-t', `Entregas por unidade responsável (USP), situação no fim de ${S.year}`));
+    box.append(h('p', 'v-s', 'Cada barra conta entregas, não a quantidade de salas, veículos ou outros itens de cada uma. Clique num trecho para filtrar o painel por essa unidade e situação.'));
+    box.append(legenda());
+    const por = new Map(); E.forEach((e) => { const u = e.usp || 'Sem USP'; if (!por.has(u)) por.set(u, []); por.get(u).push(e); });
+    const lin = [...por.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    const max = Math.max(1, ...lin.map((x) => x[1].length));
+    const tab = h('div', 'v-barras');
+    lin.forEach(([u, rs]) => {
+      const row = h('div', 'v-row'); row.append(h('span', 'v-u', u));
+      const bar = h('div', 'v-bar'); bar.style.width = `${(rs.length / max) * 100}%`;
+      GRUPOS.forEach(([g, lab, cls]) => {
+        const n = rs.filter((e) => grpY(e, S.year) === g).length; if (!n) return;
+        const seg = h('button', 'v-seg ' + cls); seg.type = 'button'; seg.style.flex = String(n); seg.title = `${u}: ${n} ${lab}`; seg.textContent = n;
+        seg.addEventListener('click', () => { S.usp = u; S.stage = g; $('#f-usp').value = u; render(); });
+        bar.append(seg);
+      });
+      row.append(bar, h('span', 'v-n', nf.format(rs.length)));
+      tab.append(row);
+    });
+    if (!lin.length) tab.append(h('p', 'empty', 'Nenhuma entrega nesse recorte.'));
+    box.append(tab);
+  };
+
+  const renderMatriz = () => {
+    const box = $('#v-matriz'); box.replaceChildren();
+    const E = ents(); const anos = [2024, 2025, 2026];
+    box.append(h('h2', 'v-t', 'Situação de cada entrega, ano a ano'));
+    box.append(h('p', 'v-s', 'Abra o compromisso e a iniciativa para ver as entregas. Clique numa entrega para ler o relato original da planilha em cada ano. Nas linhas de compromisso e iniciativa, o número é de entregas concluídas.'));
+    box.append(legenda());
+    const wrap = h('div', 'm-wrap'); const t = h('table', 'm-tab');
+    const thead = h('thead'); const hd = h('tr'); hd.append(h('th', null, 'Compromisso · Iniciativa · Entrega')); anos.forEach((y) => hd.append(h('th', y === S.year ? 'on' : null, String(y)))); thead.append(hd); t.append(thead);
+    const tb = h('tbody');
+    const resumo = (rs, y) => { const c = rs.filter((e) => grpY(e, y) === 'Concluída').length; const td = h('td', 'm-res', `${c} de ${rs.length}`); td.title = `${c} de ${rs.length} entregas concluídas em ${y}`; return td; };
+    const grupo = (rs, key) => { const m = new Map(); rs.forEach((e) => { const k = key(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return [...m.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]))); };
+    const toggle = (txt, aberto, k) => { const b = h('button', 'm-tg', `${aberto ? '▾' : '▸'} ${txt}`); b.type = 'button'; b.setAttribute('aria-expanded', String(aberto)); b.addEventListener('click', () => { if (aberto) S.aberto.delete(k); else S.aberto.add(k); renderMatriz(); }); return b; };
+    grupo(E, (e) => e.id_compromisso).forEach(([cid, rc]) => {
+      const kc = 'c:' + cid, ac = S.aberto.has(kc);
+      const trc = h('tr', 'm-c'); const th = h('th'); th.append(toggle(`${rc[0].cod_compromisso} · ${rc[0].compromisso}`, ac, kc)); trc.append(th); anos.forEach((y) => trc.append(resumo(rc, y))); tb.append(trc);
+      if (!ac) return;
+      grupo(rc, (e) => e.id_iniciativa).forEach(([iid, ri]) => {
+        const ki = 'i:' + iid, ai = S.aberto.has(ki);
+        const tri = h('tr', 'm-i'); const th2 = h('th'); th2.append(toggle(`${ri[0].cod_iniciativa} · ${ri[0].iniciativa}`, ai, ki)); tri.append(th2); anos.forEach((y) => tri.append(resumo(ri, y))); tb.append(tri);
+        if (!ai) return;
+        ri.forEach((e) => {
+          const tr = h('tr', 'm-e' + (S.det === e.id_entrega ? ' sel' : '')); const th3 = h('th'); const b3 = h('button', 'm-en', e.entrega); b3.type = 'button';
+          b3.addEventListener('click', () => { S.det = S.det === e.id_entrega ? null : e.id_entrega; renderMatriz(); }); th3.append(b3); tr.append(th3);
+          anos.forEach((y) => { const g = grpY(e, y); const td = h('td'); td.append(h('span', 'm-chip ' + corDe(g), st(e, y))); if (carried(e, y)) td.append(h('small', null, 'mantido do ano anterior')); tr.append(td); });
+          tb.append(tr);
+          if (S.det === e.id_entrega) { const trd = h('tr', 'm-det'); const td = h('td'); td.colSpan = 4; td.append(detailCard(e)); trd.append(td); tb.append(trd); }
+        });
+      });
+    });
+    t.append(tb); wrap.append(t); box.append(wrap);
+    if (!E.length) box.append(h('p', 'empty', 'Nenhuma entrega nesse recorte.'));
+  };
+
+  const renderVista = () => {
+    $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+    $('.decomp-scroll').hidden = S.view !== 'arvore'; $('#arv-ctl').hidden = S.view !== 'arvore';
+    $('#v-usp').hidden = S.view !== 'usp'; $('#v-matriz').hidden = S.view !== 'matriz';
+    if (S.view === 'arvore') renderDecomp(); else if (S.view === 'usp') renderUsp(); else renderMatriz();
+  };
+
+  const render = () => { renderTop(); renderVista(); };
 
   // ---------- painel recolhível ----------
   const setCollapsed = (v) => {
@@ -311,10 +389,11 @@
     $('#f-comp').addEventListener('change', (e) => { S.comp = e.target.value; S.path = []; render(); });
     $('#f-usp').addEventListener('change', (e) => { S.usp = e.target.value; S.path = []; render(); });
     $('#f-clear').addEventListener('click', () => { S.comp = ''; S.usp = ''; S.stage = ''; $('#f-comp').value = ''; $('#f-usp').value = ''; S.path = []; render(); });
+    $$('[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; renderVista(); }));
     $('#d-order').addEventListener('change', (e) => { S.order = e.target.value; S.path = []; renderDecomp(); });
     $$('[data-sort]').forEach((b) => b.addEventListener('click', () => { S.sort = b.dataset.sort; $$('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderDecomp(); }));
-    $('#collapse').addEventListener('click', () => { setCollapsed(!$('#app').classList.contains('collapsed')); setTimeout(renderDecomp, reduce ? 0 : 280); });
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderDecomp, 150); });
+    $('#collapse').addEventListener('click', () => { setCollapsed(!$('#app').classList.contains('collapsed')); setTimeout(() => { if (S.view === 'arvore') renderDecomp(); }, reduce ? 0 : 280); });
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'arvore') renderDecomp(); }, 150); });
   };
 
   const load = async () => {

@@ -187,3 +187,43 @@ button.kpi[aria-pressed="true"] { border-color: var(--core); background: var(--p
 .node-meta.resultado span { display: block; }
 .nums-x { margin: 0 0 0.25rem; font-size: 0.74rem; }
 .legend li.lg-txt { display: block; font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+
+/* visões: barras por USP e matriz ano a ano */
+.bar-arv { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.bar-arv[hidden] { display: none; }
+.vista { padding: 0.4rem 0 2rem; }
+.v-t { font-family: var(--display); font-size: 1.05rem; margin-bottom: 0.25rem; }
+.v-s { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.6rem; max-width: 70ch; }
+.v-lg { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.8rem; }
+.v-lg span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.v-lg i { width: 0.75rem; height: 0.75rem; border-radius: 2px; display: inline-block; }
+.g-conc { background: var(--core); color: #0b0f10; }
+.g-and { background: var(--gold); color: #0b0f10; }
+.g-nao { background: var(--risk); color: #0b0f10; }
+.g-sem { background: var(--off); color: var(--fg); }
+.g-desc { background: transparent; color: var(--muted); border: 1px dashed var(--muted); }
+.v-barras { display: grid; gap: 0.35rem; }
+.v-row { display: grid; grid-template-columns: 8.5rem 1fr 2.5rem; align-items: center; gap: 0.6rem; }
+.v-u { font-size: 0.85rem; text-align: right; overflow-wrap: anywhere; }
+.v-bar { display: flex; gap: 2px; min-width: 1.5rem; }
+.v-seg { border: 0; height: 1.6rem; font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; border-radius: 2px; min-width: 1.4rem; }
+.v-seg:hover, .v-seg:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.v-n { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.m-wrap { overflow-x: auto; }
+.m-tab { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.84rem; }
+.m-tab th, .m-tab td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.m-tab thead th { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.m-tab thead th.on { color: var(--fg); }
+.m-tab td { width: 9rem; }
+.m-c th { font-weight: 700; }
+.m-i th { padding-left: 1.4rem; font-weight: 400; }
+.m-e th { padding-left: 2.8rem; font-weight: 400; }
+.m-tg, .m-en { all: unset; cursor: pointer; display: block; line-height: 1.35; }
+.m-tg:focus-visible, .m-en:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.m-en { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.m-e.sel th, .m-e.sel td { background: var(--panel); }
+.m-res { color: var(--muted); font-variant-numeric: tabular-nums; }
+.m-chip { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 3px; font-size: 0.74rem; font-weight: 700; }
+.m-tab td small { display: block; color: var(--muted); font-size: 0.68rem; margin-top: 0.15rem; }
+.m-det td { padding: 0.5rem 0 1rem 2.8rem; }
+.nums-i li.nota { color: var(--gold); }

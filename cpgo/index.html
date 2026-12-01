@@ -70,6 +70,12 @@
     </header>
 
     <div class="bar">
+      <div class="seg" role="group" aria-label="Visão">
+        <button type="button" data-view="arvore" aria-pressed="true">Árvore</button>
+        <button type="button" data-view="usp" aria-pressed="false">Por unidade</button>
+        <button type="button" data-view="matriz" aria-pressed="false">Ano a ano</button>
+      </div>
+      <div class="bar-arv" id="arv-ctl">
       <label>Abrir por
         <select id="d-order">
           <option value="cadeia">Compromisso → Iniciativa → Entrega</option>
@@ -82,10 +88,13 @@
         <button type="button" data-sort="codigo" aria-pressed="false">Ordem do PPA</button>
       </div>
     </div>
+    </div>
 
     <div class="decomp-scroll" tabindex="0" aria-label="Árvore de decomposição">
       <div class="decomp" id="decomp"></div>
     </div>
+    <section class="vista" id="v-usp" hidden aria-label="Entregas por unidade responsável"></section>
+    <section class="vista" id="v-matriz" hidden aria-label="Situação das entregas ano a ano"></section>
   </main>
 </div>
 <script src="assets/app.js"></script>
