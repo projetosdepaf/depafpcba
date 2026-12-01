@@ -198,7 +198,7 @@
     const c = h('article', 'detail-card');
     c.append(h('h3', null, e.entrega));
     const dl = h('dl', 'facts');
-    [['Compromisso', `${e.cod_compromisso} · ${e.compromisso}`], ['Iniciativa', `${e.cod_iniciativa} · ${e.iniciativa}`], ['USP', e.usp || '—'], ['Meta PPA', fmtMeta(e.meta_ppa)]]
+    [['Compromisso', `${e.cod_compromisso} · ${e.compromisso}`], ['Iniciativa', `${e.cod_iniciativa} · ${e.iniciativa}`], ['USP', e.usp_inferida ? `${e.usp} (em branco na planilha; atribuída pelo bloco em que a entrega está)` : (e.usp || '—')], ['Meta PPA', fmtMeta(e.meta_ppa)]]
       .forEach(([k, v]) => dl.append(h('dt', null, k), h('dd', null, v)));
     c.append(dl);
     const yrs = h('div', 'yrs');
