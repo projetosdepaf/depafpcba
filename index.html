@@ -16724,7 +16724,8 @@ async function carregarCfcrPortal(portalSlug) {
       </div>`;
   });
   document.getElementById("cfcr-baixar-relatorio").addEventListener("click", () => {
-    abrirRelatorioImprimivel("CFCR · Relatório de Termos de Cooperação Técnica", montarRelatorioCfcr(termosTodos, termosTCT));
+    dialogoRelatorioDetalhado({ titulo: "Baixar relatório dos termos de cooperação (PDF)", texto: "O relatório abre numa página pronta para imprimir ou salvar como PDF, com os números do momento, os critérios explicados e as tabelas completas das seções escolhidas.", opcoes: OPCOES_REL_CFCR,
+      aoGerar: (secoes) => abrirRelatorioImprimivel("TCT · relatório detalhado", montarRelatorioCfcrDetalhado(termosTodos, termosTCT, secoes), { css: CSS_RELATORIO_DETALHADO }) });
   });
 }
 
@@ -16809,6 +16810,7 @@ async function carregarCfcrAcordosPortal(portalSlug) {
   }));
 
   painel.innerHTML = `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button type="button" class="dash-toggle-btn" id="cfcr-gd-relatorio">${iconeInline("download", 12, -2)} BAIXAR RELATÓRIO (PDF)</button></div>
     <p class="tela-intro">Parcerias institucionais do GDG (Gabinete do Delegado Geral) — estrutura diferente dos Termos de Cooperação Técnica (ver "CFCR - TCT Municipais"): sem COORPIN, sem lista de objetos própria, partícipe às vezes é mais de uma instituição junta. Nunca entra em nenhum total ou gráfico daquela aba. Tema e tipo de parceiro são classificações propostas — contrapartidas são em bens e serviços, sem repasse financeiro.</p>
     <div class="kpi-row" id="cfcr-gd-kpis" style="margin-bottom:16px"></div>
     <div id="cfcr-gd-bar" style="margin-top:12px"></div>
@@ -16901,6 +16903,10 @@ async function carregarCfcrAcordosPortal(portalSlug) {
   }
   document.getElementById("cfcr-gd-status-filtro").addEventListener("change", renderTabela);
   renderTabela();
+  document.getElementById("cfcr-gd-relatorio").addEventListener("click", () => {
+    dialogoRelatorioDetalhado({ titulo: "Baixar relatório dos acordos congêneres (PDF)", texto: "O relatório abre numa página pronta para imprimir ou salvar como PDF, com os números do momento e as tabelas completas das seções escolhidas.", opcoes: OPCOES_REL_ACORDOS,
+      aoGerar: (secoes) => abrirRelatorioImprimivel("Acordos congêneres · relatório detalhado", montarRelatorioAcordosDetalhado(G, secoes), { css: CSS_RELATORIO_DETALHADO }) });
+  });
 }
 
 // Mesma sequência do relatório em PDF que ela pediu — reaproveita `resumo`
@@ -17036,6 +17042,355 @@ function montarRelatorioContratos(resumo, lista, unidadeGestoraTopo) {
       ${relLeituraHTML(`Mostra quais contratos atendem mais de uma DIRPIN ao mesmo tempo, então um problema nesse contrato (atraso, rescisão, renovação parada) afeta várias regiões de uma vez só. Serve pra medir o risco de depender de um fornecedor único cobrindo uma área grande.`)}
     </div>
   `;
+}
+
+// =====================================================================
+// Relatórios detalhados (Contratos, TCT e Acordos Congêneres). Pedido dela
+// (01/12/2026): "é só pra não resumir tanto", para um estudo que vai ao
+// Governo/SSP. Mesmo padrão do relatório do estudo de frota: uma janela para
+// escolher as seções e, no PDF, tabelas completas, critérios e siglas.
+// Sem caixas: hierarquia por tipografia, espaço e fios.
+// =====================================================================
+const CSS_RELATORIO_DETALHADO = `
+  .rel-kpis{gap:22px;margin:14px 0 20px}
+  .rel-kpi{border:none;border-top:2px solid;border-radius:0;padding:9px 0 0;text-align:left;min-width:110px;background:none}
+  .rel-kpi .valor{font-size:24px;line-height:1.1}
+  .rel-kpi .rotulo{margin-top:3px;font-size:8px}
+  .rel-leitura{background:none;border:none;border-top:1px solid #B9B7AC;border-radius:0;padding:7px 0 0;margin:12px 0 14px}
+  .rel-leitura-tag{color:#5B6478;margin-bottom:2px}
+  .rel-caixa{border:none;border-top:1px solid #B9B7AC;border-radius:0;padding:8px 0 0;margin:14px 0;background:none}
+  .rel-secao{border:none;background:none;padding:0;margin:0 0 26px}
+  .rel-secao-nova{page-break-before:always}
+  th{background:none;color:#22262E;border-bottom:1.5px solid #22262E;padding:4px 6px 4px 0;font-size:8px;letter-spacing:.05em;text-transform:uppercase;text-align:left;vertical-align:bottom}
+  td{padding:3px 6px 3px 0;font-size:9px;vertical-align:top;border-bottom:1px solid #E4E2DA}
+  tr:nth-child(even) td{background:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rel-anexo td{font-size:7.6px;line-height:1.3}
+  .rel-anexo th{font-size:7px}
+  .rel-siglas{columns:2;column-gap:24px;font-size:10px;line-height:1.5;margin:6px 0 0;padding:0;list-style:none}
+  .rel-siglas b{display:inline-block;min-width:62px}
+  .rel-nota{font-size:10px;color:#5B6478;margin:6px 0 10px}
+  @page{margin:10mm}`;
+
+const SIGLAS_RELATORIO = {
+  DEPAF: "Departamento de Planejamento, Administração e Finanças",
+  DEPIN: "Departamento de Polícia do Interior",
+  DEPOM: "Departamento de Polícia Metropolitana",
+  DPMCV: "Departamento de Proteção à Mulher, Cidadania e Pessoas Vulneráveis",
+  DIRPIN: "Diretoria Regional de Polícia do Interior",
+  COORPIN: "Coordenadoria Regional de Polícia do Interior",
+  "DPSV · Saúde": "Departamento de Polícia de Saúde e Valorização (área DEMEP)",
+  ACADEPOL: "Academia da Polícia Civil",
+  GDG: "Gabinete do Delegado-Geral",
+  TCT: "Termo de Cooperação Técnica, com município",
+  SEI: "Sistema Eletrônico de Informações (número do processo)",
+  CPG: "Controle de Prazos e Garantias dos contratos",
+};
+const siglasHTML = (lista) => `<ul class="rel-siglas">${lista.filter((s) => SIGLAS_RELATORIO[s]).map((s) => `<li><b>${escapeHTML(s)}</b> ${escapeHTML(SIGLAS_RELATORIO[s])}</li>`).join("")}</ul>`;
+const relN = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+const relPct = (a, b) => (b ? `${((a / b) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
+const relMoeda = (v) => (v == null ? "—" : "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const relData = (d) => (d ? formatarDataBR(d) : "—");
+const relCorta = (t, n = 140) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s || "—"; };
+const relDias = (d) => (d ? Math.floor((new Date(d) - new Date()) / 86400000) : null);
+
+// Janela de escolha das seções, igual à do estudo de frota.
+function dialogoRelatorioDetalhado({ titulo, texto, opcoes, aoGerar }) {
+  const fundo = document.createElement("div");
+  fundo.className = "modal-fundo";
+  fundo.innerHTML = `<div class="modal-caixa imp-caixa" role="dialog" aria-modal="true" aria-label="${escapeAttr(titulo)}">
+    <h3>${escapeHTML(titulo)}</h3>
+    <p>${escapeHTML(texto)}</p>
+    <h4 class="es-subtitulo">O que incluir</h4>
+    ${opcoes.map((o) => `<label class="es-rel-opcao"><input type="checkbox" data-sec="${o.id}"${o.marcado === false ? "" : " checked"}${o.fixo ? " disabled" : ""}><span><b>${escapeHTML(o.rot)}</b><br>${escapeHTML(o.desc)}</span></label>`).join("")}
+    <div class="es-rel-botoes"><button type="button" class="dash-toggle-btn" data-acao="nenhum">DESMARCAR TUDO</button><button type="button" class="dash-toggle-btn" data-acao="todos">MARCAR TUDO</button><button type="button" class="dash-toggle-btn" data-acao="cancelar">CANCELAR</button><button type="button" class="dash-toggle-btn" data-acao="gerar">${iconeInline("download", 12, -2)} GERAR RELATÓRIO</button></div>
+  </div>`;
+  const fechar = () => { document.removeEventListener("keydown", aoTeclar); fundo.remove(); };
+  const aoTeclar = (ev) => { if (ev.key === "Escape") fechar(); };
+  document.addEventListener("keydown", aoTeclar);
+  fundo.addEventListener("click", (ev) => {
+    if (ev.target === fundo) return fechar();
+    const a = ev.target.closest("[data-acao]")?.dataset.acao; if (!a) return;
+    const caixas = [...fundo.querySelectorAll("[data-sec]:not([disabled])")];
+    if (a === "cancelar") fechar();
+    else if (a === "todos" || a === "nenhum") caixas.forEach((c) => { c.checked = a === "todos"; });
+    else if (a === "gerar") {
+      const secoes = new Set([...fundo.querySelectorAll("[data-sec]")].filter((c) => c.checked).map((c) => c.dataset.sec));
+      fechar();
+      try { aoGerar(secoes); } catch (erro) { toastErro("Não consegui montar o relatório: " + erro.message); }
+    }
+  });
+  document.body.appendChild(fundo);
+}
+
+// ---------------------------------------------------------------- Contratos
+const OPCOES_REL_CONTRATOS = [
+  { id: "resumo", rot: "Resumo (visão geral, prazos, financeiro, unidades, setores e compartilhados)", desc: "As seis seções do relatório de sempre.", fixo: true },
+  { id: "meses", rot: "Vencimentos mês a mês, próximos 12 meses", desc: "Quantos contratos vencem em cada mês e quanto valem." },
+  { id: "categorias", rot: "Categorias de objeto, completas", desc: "Todas as categorias, com quantidade, valor e situação de cada uma." },
+  { id: "impacto", rot: "Impacto mensal estimado", desc: "Quanto os contratos em vigor pesam por mês, por categoria e mês a mês, com o método." },
+  { id: "maiores", rot: "Os 25 maiores contratos", desc: "Número, empresa, objeto, categoria, setor, vigência e valor." },
+  { id: "variacao", rot: "Variação de valor (inicial × atual)", desc: "Contratos cujo valor mudou desde a assinatura, com aditivos e a justificativa da área." },
+  { id: "regional", rot: "Por diretoria regional (DIRPIN)", desc: "Contratos da DEPIN por regional, com situação e valor." },
+  { id: "pessoas", rot: "Gestores e fiscais", desc: "Quantos contratos cada pessoa acompanha, com os a vencer e vencidos. Leva nomes de servidores.", marcado: false },
+  { id: "anexo", rot: "Anexo: lista completa de contratos", desc: "Uma linha por contrato, com todos os campos principais." },
+];
+
+function montarRelatorioContratosDetalhado(resumo, lista, unidadeGestoraTopo, secoes) {
+  const hoje = new Date();
+  const COR = { Vigente: "#3E7C59", "A Vencer": "#B9862C", Vencido: "#B23A2F", "A Contratar": "#6B7280" };
+  const ST = ["Vigente", "A Vencer", "Vencido", "A Contratar"];
+  const cat = (c) => c.tipoObjeto || "(sem categoria)";
+  const v = (c) => Number(c.valorGlobalAtual) || 0;
+  const somaV = (L) => L.reduce((a, c) => a + v(c), 0);
+  const situacaoCel = (s) => `<td style="color:${COR[s] || "inherit"};font-weight:600">${escapeHTML(s || "—")}</td>`;
+  let h = `
+    <div class="rel-secao">
+      <h2>Fonte, critérios e siglas</h2>
+      <p class="rel-nota">Fonte: base de contratos do portal DEPAF (planilhas da DEPAF e da DEPIN importadas no sistema), lida no momento em que este relatório foi gerado, ${hoje.toLocaleDateString("pt-BR")}. Universo: ${relN(lista.length)} contratos de todas as unidades gestoras.</p>
+      <ul class="rel-nota" style="padding-left:18px;margin-top:0">
+        <li><b>Situação</b> sai da data de fim da vigência: vencido se a data já passou; a vencer se faltam até 90 dias; vigente nos demais; a contratar quando o contrato ainda não foi assinado.</li>
+        <li><b>Valor atual</b> é o valor global depois dos aditivos lançados; <b>valor inicial</b> é o da assinatura (na DEPIN, o da última atualização registrada, porque a planilha de origem não separa os dois).</li>
+        <li><b>Impacto mensal</b> é estimativa linear: valor global atual dividido pelos meses de vigência de cada contrato. Não é gasto realizado nem empenho.</li>
+        <li>Um contrato da DEPIN pode atender mais de uma DIRPIN e entra em cada uma; por isso a soma por regional passa do total.</li>
+      </ul>
+      ${siglasHTML(["DEPAF", "DEPIN", "DEPOM", "DIRPIN", "COORPIN", "DPSV · Saúde", "ACADEPOL", "CPG", "SEI"])}
+    </div>`;
+  h += montarRelatorioContratos(resumo, lista, unidadeGestoraTopo).replace(/^\s*<h1>CPG<\/h1>\s*<h3>[^<]*<\/h3>\s*<p class="rel-topo">[^<]*<\/p>/, "");
+
+  if (secoes.has("meses")) {
+    const linhas = [];
+    const venc = lista.filter((c) => c.statusVigencia === "Vencido");
+    linhas.push({ rot: "Já vencidos", n: venc.length, av: 0, v: somaV(venc) });
+    let y = hoje.getFullYear(), m = hoje.getMonth();
+    for (let i = 0; i < 12; i++) {
+      const ym = `${y}-${String(m + 1).padStart(2, "0")}`;
+      const L = lista.filter((c) => c.statusVigencia !== "Vencido" && c.statusVigencia !== "A Contratar" && c.dataFim && String(c.dataFim).slice(0, 7) === ym);
+      linhas.push({ rot: new Date(y, m, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }), n: L.length, av: L.filter((c) => c.statusVigencia === "A Vencer").length, v: somaV(L) });
+      m++; if (m > 11) { m = 0; y++; }
+    }
+    const depois = lista.filter((c) => c.statusVigencia !== "Vencido" && c.statusVigencia !== "A Contratar" && c.dataFim && new Date(c.dataFim) >= new Date(y, m, 1));
+    linhas.push({ rot: "Depois disso", n: depois.length, av: 0, v: somaV(depois) });
+    const semData = lista.filter((c) => c.statusVigencia !== "A Contratar" && !c.dataFim).length;
+    h += `<div class="rel-secao rel-secao-nova"><h2>Vencimentos mês a mês</h2>
+      <table><thead><tr><th>MÊS DE FIM DA VIGÊNCIA</th><th class="num">CONTRATOS</th><th class="num">DOS QUAIS A VENCER EM 90 DIAS</th><th class="num">VALOR ATUAL</th></tr></thead><tbody>
+      ${linhas.map((l) => `<tr><td>${escapeHTML(l.rot)}</td><td class="num">${relN(l.n)}</td><td class="num">${l.av ? relN(l.av) : ""}</td><td class="num">${relMoeda(l.v)}</td></tr>`).join("")}</tbody></table>
+      ${semData ? `<p class="rel-nota">${relN(semData)} contrato(s) sem data de fim registrada não entram nesta tabela.</p>` : ""}
+      ${relLeituraHTML("Mostra quando cada contrato termina, para planejar a renovação com antecedência. A linha de vencidos reúne os contratos cuja vigência já acabou sem renovação registrada no sistema.")}</div>`;
+  }
+
+  if (secoes.has("categorias")) {
+    const g = new Map();
+    for (const c of lista) { const k = cat(c), x = g.get(k) || { k, n: 0, v: 0, s: [0, 0, 0, 0] }; x.n++; x.v += v(c); const j = ST.indexOf(c.statusVigencia); if (j >= 0) x.s[j]++; g.set(k, x); }
+    const L = [...g.values()].sort((a, b) => b.v - a.v), tot = somaV(lista);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Categorias de objeto (${relN(L.length)})</h2>
+      <table><thead><tr><th>CATEGORIA</th><th class="num">CONTRATOS</th><th class="num">VALOR ATUAL</th><th class="num">% DO VALOR</th><th class="num">VIGENTES</th><th class="num">A VENCER</th><th class="num">VENCIDOS</th><th class="num">A CONTRATAR</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td>${escapeHTML(x.k)}</td><td class="num">${relN(x.n)}</td><td class="num">${relMoeda(x.v)}</td><td class="num">${relPct(x.v, tot)}</td>${x.s.map((n) => `<td class="num">${n || ""}</td>`).join("")}</tr>`).join("")}
+      <tr><td><b>Total</b></td><td class="num"><b>${relN(lista.length)}</b></td><td class="num"><b>${relMoeda(tot)}</b></td><td class="num">100%</td>${ST.map((s) => `<td class="num"><b>${relN(lista.filter((c) => c.statusVigencia === s).length)}</b></td>`).join("")}</tr></tbody></table>
+      ${relLeituraHTML("Ordenada pelo valor. Junta, numa linha por categoria, quanto ela pesa no total e em que situação estão os contratos dela.")}</div>`;
+  }
+
+  if (secoes.has("impacto")) {
+    const r = impactoMensalContratos(lista);
+    const fora = [[r.fora.vencido, "vencidos"], [r.fora.aContratar, "a contratar, sem valor"], [r.fora.semValor, "sem valor lançado"], [r.fora.semDatas, "sem data de início ou fim"], [r.fora.curta, "com vigência menor que 30 dias"]].filter(([n]) => n).map(([n, t]) => `${relN(n)} ${t}`);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Impacto mensal estimado</h2>
+      <div class="rel-kpis">${relKpiHTML(relMoeda(r.mensal), "Por mês, estimado", "#3E7C59")}${relKpiHTML(relMoeda(r.anual), "Por ano (12 × o mensal)", "#22262E")}${relKpiHTML(relN(r.entram.length), "Contratos na conta", "#6B7280")}</div>
+      <p class="rel-nota">${escapeHTML(ROTULO_IMPACTO_MENSAL)} ${fora.length ? `Ficam de fora: ${escapeHTML(fora.join("; "))}.` : ""}</p>
+      <h3>Por categoria de objeto</h3>
+      <table><thead><tr><th>CATEGORIA</th><th class="num">CONTRATOS NA CONTA</th><th class="num">R$ POR MÊS</th><th class="num">% DO MENSAL</th></tr></thead><tbody>
+      ${r.porCategoria.map((x) => `<tr><td>${escapeHTML(x.k)}</td><td class="num">${relN(x.n)}</td><td class="num">${relMoeda(x.v)}</td><td class="num">${relPct(x.v, r.mensal)}</td></tr>`).join("")}</tbody></table>
+      <h3 style="margin-top:14px">Mês a mês, se nada for renovado</h3>
+      <table><thead><tr><th>MÊS</th><th class="num">CONTRATOS EM VIGÊNCIA</th><th class="num">R$ NO MÊS</th></tr></thead><tbody>
+      ${r.porMes.map((x) => `<tr><td>${escapeHTML(new Date(+x.ym.slice(0, 4), +x.ym.slice(5, 7) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</td><td class="num">${relN(x.n)}</td><td class="num">${relMoeda(x.v)}</td></tr>`).join("")}</tbody></table>
+      ${relLeituraHTML("A curva mês a mês cai conforme os contratos vencem, porque renovações e contratações novas ainda não estão lançadas. Serve como piso do que está comprometido, não como previsão de gasto.")}</div>`;
+  }
+
+  if (secoes.has("maiores")) {
+    const L = [...lista].sort((a, b) => v(b) - v(a)).slice(0, 25), tot = somaV(lista);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Os 25 maiores contratos por valor atual</h2>
+      <p class="rel-nota">Somam ${relMoeda(somaV(L))}, ${relPct(somaV(L), tot)} do valor atual de todos os contratos.</p>
+      <table><thead><tr><th>Nº</th><th>EMPRESA</th><th>OBJETO</th><th>CATEGORIA</th><th>SETOR DEMANDANTE</th><th>FIM</th><th>SITUAÇÃO</th><th class="num">VALOR ATUAL</th></tr></thead><tbody>
+      ${L.map((c) => `<tr><td>${escapeHTML(c.numeroContrato)}</td><td>${escapeHTML(c.empresa)}</td><td>${escapeHTML(relCorta(c.objeto, 110))}</td><td>${escapeHTML(cat(c))}</td><td>${escapeHTML(setorDemandanteExibicao(c) || "—")}</td><td>${relData(c.dataFim)}</td>${situacaoCel(c.statusVigencia)}<td class="num">${relMoeda(v(c))}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  if (secoes.has("variacao")) {
+    const L = lista.filter((c) => c.valorGlobalInicial != null && c.valorGlobalAtual != null && Math.abs(c.valorGlobalAtual - c.valorGlobalInicial) >= 0.01)
+      .map((c) => ({ c, d: c.valorGlobalAtual - c.valorGlobalInicial })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    const ini = L.reduce((a, x) => a + x.c.valorGlobalInicial, 0), atu = L.reduce((a, x) => a + x.c.valorGlobalAtual, 0);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Variação de valor: inicial × atual (${relN(L.length)} contratos)</h2>
+      <p class="rel-nota">Nesses contratos o valor foi de ${relMoeda(ini)} para ${relMoeda(atu)}, diferença de ${relMoeda(atu - ini)} (${relPct(atu - ini, ini)}). Ordenados pela diferença em reais, da maior para a menor.</p>
+      <table><thead><tr><th>Nº</th><th>EMPRESA</th><th>CATEGORIA</th><th class="num">INICIAL</th><th class="num">ATUAL</th><th class="num">DIFERENÇA</th><th class="num">%</th><th class="num">ADITIVOS</th><th>JUSTIFICATIVA DA ÁREA</th></tr></thead><tbody>
+      ${L.map(({ c, d }) => `<tr><td>${escapeHTML(c.numeroContrato)}</td><td>${escapeHTML(c.empresa)}</td><td>${escapeHTML(cat(c))}</td><td class="num">${relMoeda(c.valorGlobalInicial)}</td><td class="num">${relMoeda(c.valorGlobalAtual)}</td><td class="num">${relMoeda(d)}</td><td class="num">${relPct(d, c.valorGlobalInicial)}</td><td class="num">${relN(c.qtdAditivos || (c.aditivos || []).length)}</td><td>${escapeHTML(relCorta(c.observacaoValor, 120))}</td></tr>`).join("") || `<tr><td colspan="9">Nenhum contrato com variação de valor.</td></tr>`}</tbody></table></div>`;
+  }
+
+  if (secoes.has("regional")) {
+    const nomes = [...new Set(lista.flatMap(dirpinsDoContrato))].sort();
+    const L = nomes.map((d) => { const x = lista.filter((c) => dirpinsDoContrato(c).includes(d)); return { d, n: x.length, s: ST.map((s) => x.filter((c) => c.statusVigencia === s).length), v: somaV(x), comp: x.filter((c) => dirpinsDoContrato(c).length > 1).length }; }).sort((a, b) => b.n - a.n);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Por diretoria regional (DIRPIN)</h2>
+      <table><thead><tr><th>DIRPIN</th><th class="num">CONTRATOS</th><th class="num">COMPARTILHADOS</th><th class="num">VIGENTES</th><th class="num">A VENCER</th><th class="num">VENCIDOS</th><th class="num">A CONTRATAR</th><th class="num">VALOR ATUAL</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td>${escapeHTML(x.d)}</td><td class="num">${relN(x.n)}</td><td class="num">${x.comp || ""}</td>${x.s.map((n) => `<td class="num">${n || ""}</td>`).join("")}<td class="num">${relMoeda(x.v)}</td></tr>`).join("")}</tbody></table>
+      <p class="rel-nota">Valor atual cheio do contrato em cada DIRPIN que ele atende: um contrato compartilhado aparece com o valor inteiro em cada uma, então a coluna de valor não deve ser somada.</p></div>`;
+  }
+
+  if (secoes.has("pessoas")) {
+    const tab = (papel) => {
+      const m = new Map();
+      for (const c of lista) for (const nome of new Set((c.pessoas || []).filter((p) => p.papel === papel).map((p) => p.nomePessoa))) { const x = m.get(nome) || { nome, n: 0, av: 0, ve: 0, v: 0 }; x.n++; x.v += v(c); if (c.statusVigencia === "A Vencer") x.av++; if (c.statusVigencia === "Vencido") x.ve++; m.set(nome, x); }
+      const L = [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
+      const sem = lista.filter((c) => c.statusVigencia !== "A Contratar" && !(c.pessoas || []).some((p) => p.papel === papel)).length;
+      return `<h3>${papel === "Gestor" ? "Gestores" : "Fiscais"} (${relN(L.length)})</h3><table><thead><tr><th>${papel.toUpperCase()}</th><th class="num">CONTRATOS</th><th class="num">A VENCER</th><th class="num">VENCIDOS</th><th class="num">VALOR ATUAL</th></tr></thead><tbody>${L.map((x) => `<tr><td>${escapeHTML(x.nome)}</td><td class="num">${x.n}</td><td class="num">${x.av || ""}</td><td class="num">${x.ve || ""}</td><td class="num">${relMoeda(x.v)}</td></tr>`).join("")}</tbody></table><p class="rel-nota">${relN(sem)} contrato(s) assinados sem ${papel === "Gestor" ? "gestor" : "fiscal"} registrado.</p>`;
+    };
+    h += `<div class="rel-secao rel-secao-nova"><h2>Gestores e fiscais</h2>${tab("Gestor")}${tab("Fiscal")}</div>`;
+  }
+
+  if (secoes.has("anexo")) {
+    const L = [...lista].sort((a, b) => String(a.unidadeGestora || "").localeCompare(String(b.unidadeGestora || "")) || (a.diasParaVencer ?? 1e9) - (b.diasParaVencer ?? 1e9));
+    h += `<div class="rel-secao rel-secao-nova rel-anexo"><h2>Anexo: lista completa de contratos (${relN(L.length)})</h2>
+      <p class="rel-nota">Ordenada por unidade gestora e, dentro dela, do vencimento mais próximo ao mais distante.</p>
+      <table><thead><tr><th>Nº</th><th>EMPRESA · CNPJ</th><th>OBJETO</th><th>CATEGORIA</th><th>UNIDADE · SETOR</th><th>INÍCIO</th><th>FIM</th><th>SITUAÇÃO</th><th class="num">INICIAL</th><th class="num">ATUAL</th><th class="num">ADIT.</th><th>PROCESSO SEI</th></tr></thead><tbody>
+      ${L.map((c) => `<tr><td>${escapeHTML(c.numeroContrato)}</td><td>${escapeHTML(c.empresa)}${c.cnpjCpf ? `<br>${escapeHTML(c.cnpjCpf)}` : ""}</td><td>${escapeHTML(relCorta(c.objeto, 160))}</td><td>${escapeHTML(cat(c))}</td><td>${escapeHTML(c.unidadeGestora || "—")}<br>${escapeHTML(setorDemandanteExibicao(c) || "")}</td><td>${relData(c.dataInicio)}</td><td>${relData(c.dataFim)}</td>${situacaoCel(c.statusVigencia)}<td class="num">${relMoeda(c.valorGlobalInicial)}</td><td class="num">${relMoeda(c.valorGlobalAtual)}</td><td class="num">${relN(c.qtdAditivos || (c.aditivos || []).length)}</td><td>${escapeHTML(c.processo || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  return `<h1>Contratos da Polícia Civil da Bahia</h1><h3>Controle de Prazos e Garantias · relatório detalhado · DEPAF</h3><p class="rel-topo">Gerado em ${hoje.toLocaleDateString("pt-BR")}, com o dado do momento.</p>` + h;
+}
+
+// ---------------------------------------------------------------- TCT
+const OPCOES_REL_CFCR = [
+  { id: "resumo", rot: "Resumo (visão geral, unidades, sem cooperação ativa, objetos e GDG)", desc: "As cinco seções do relatório de sempre.", fixo: true },
+  { id: "departamentos", rot: "Termos por departamento e situação", desc: "DEPIN, DEPOM e DPMCV, com vigentes, vencidos e em construção." },
+  { id: "unidades", rot: "Cobertura por unidade, em números", desc: "Cada COORPIN e departamento: municípios com termo vigente, só vencido, em construção e sem termo." },
+  { id: "vencer", rot: "Termos que vencem nos próximos 12 meses", desc: "Município, unidade, data de fim e dias que faltam, com faixas de 30, 90, 180 e 365 dias." },
+  { id: "objetos", rot: "Objetos acordados, todos", desc: "Cada objeto com quantos termos o preveem, não só os 8 mais comuns." },
+  { id: "repasse", rot: "Recurso financeiro", desc: "Quantos termos têm repasse, quantos não têm e quantos não informam." },
+  { id: "anexo", rot: "Anexo: lista completa de termos", desc: "Uma linha por termo: município, unidade, departamento, fim da vigência, situação, processo SEI, repasse e objetos." },
+];
+
+function montarRelatorioCfcrDetalhado(termosTodos, termosTCT, secoes) {
+  const hoje = new Date();
+  const COR = { VIGENTE: "#1E7D45", VENCIDO: "#B23A2F", "EM CONSTRUÇÃO": "#C98A12" };
+  const SIT = ["VIGENTE", "VENCIDO", "EM CONSTRUÇÃO"];
+  const oferecido = (s) => s.periodicidade !== "Não disponibiliza" && s.especificado;
+  const st = (t) => statusPelaDataCfcr(t);
+  const celSit = (s) => `<td style="color:${COR[s] || "inherit"};font-weight:600">${escapeHTML(s)}</td>`;
+  let h = `
+    <div class="rel-secao">
+      <h2>Fonte, critérios e siglas</h2>
+      <p class="rel-nota">Fonte: base de termos de cooperação do portal DEPAF (planilha da CFCR importada no sistema), lida em ${hoje.toLocaleDateString("pt-BR")}. Universo: ${relN(termosTCT.length)} termos de cooperação técnica com municípios (DEPIN, DEPOM e DPMCV). Os acordos congêneres do GDG têm relatório próprio.</p>
+      <ul class="rel-nota" style="padding-left:18px;margin-top:0">
+        <li><b>Situação</b> sai da data de término da vigência: vigente se a data ainda não chegou, vencido se já passou; em construção quando o termo ainda não foi firmado.</li>
+        <li><b>Termo × município:</b> um município pode ter um termo por departamento, então a contagem de termos é maior que a de municípios. A cobertura conta cada município uma vez: basta um termo vigente para ele ter cooperação ativa.</li>
+        <li>Os três registros de Porto Seguro do mesmo processo SEI contam como um termo só.</li>
+        <li>Os termos não preveem repasse de dinheiro do Estado: as contrapartidas são em bens e serviços, salvo onde a coluna de recurso financeiro diz o contrário.</li>
+      </ul>
+      ${siglasHTML(["DEPIN", "DEPOM", "DPMCV", "COORPIN", "DIRPIN", "TCT", "GDG", "SEI"])}
+    </div>`;
+  h += montarRelatorioCfcr(termosTodos, termosTCT).replace(/^\s*<h1>CFCR<\/h1>\s*<h3>[^<]*<\/h3>\s*<p class="rel-topo">[^<]*<\/p>/, "");
+
+  if (secoes.has("departamentos")) {
+    const deps = [...new Set(termosTCT.map((t) => t.departamento))].sort();
+    const L = deps.map((d) => { const x = termosTCT.filter((t) => t.departamento === d); return { d, n: x.length, s: SIT.map((s) => x.filter((t) => st(t) === s).length) }; });
+    h += `<div class="rel-secao rel-secao-nova"><h2>Termos por departamento e situação</h2>
+      <table><thead><tr><th>DEPARTAMENTO</th><th class="num">TERMOS</th><th class="num">VIGENTES</th><th class="num">VENCIDOS</th><th class="num">EM CONSTRUÇÃO</th><th class="num">% VIGENTE</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td>${escapeHTML(x.d)}</td><td class="num">${relN(x.n)}</td>${x.s.map((n) => `<td class="num">${relN(n)}</td>`).join("")}<td class="num">${relPct(x.s[0], x.n)}</td></tr>`).join("")}
+      <tr><td><b>Total</b></td><td class="num"><b>${relN(termosTCT.length)}</b></td>${SIT.map((s) => `<td class="num"><b>${relN(termosTCT.filter((t) => st(t) === s).length)}</b></td>`).join("")}<td class="num">${relPct(termosTCT.filter((t) => st(t) === "VIGENTE").length, termosTCT.length)}</td></tr></tbody></table></div>`;
+  }
+
+  if (secoes.has("unidades")) {
+    const mr = classificarMunicipiosRealCfcr(termosTCT), por = agruparPorUnidadeCfcr(mr);
+    const COLS = ["Com termo vigente", "Só vencido", "Só em construção", "Sem termo"];
+    const L = [...por.entries()].map(([k, ms]) => ({ k, n: ms.length, s: COLS.map((c) => ms.filter((m) => m.situacao === c).length) })).sort((a, b) => rotuloUnidadeKeyCfcr(a.k).localeCompare(rotuloUnidadeKeyCfcr(b.k), "pt-BR", { numeric: true }));
+    h += `<div class="rel-secao rel-secao-nova"><h2>Cobertura por unidade</h2>
+      <p class="rel-nota">Municípios de cada unidade, cada um contado uma vez dentro dela. Um município atendido por dois departamentos aparece nas duas linhas.</p>
+      <table><thead><tr><th>UNIDADE</th><th class="num">MUNICÍPIOS</th><th class="num">COM TERMO VIGENTE</th><th class="num">SÓ VENCIDO</th><th class="num">SÓ EM CONSTRUÇÃO</th><th class="num">NUNCA TEVE TERMO</th><th class="num">% COM VIGENTE</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td>${escapeHTML(rotuloUnidadeKeyCfcr(x.k))}</td><td class="num">${relN(x.n)}</td>${x.s.map((n) => `<td class="num">${n || ""}</td>`).join("")}<td class="num">${relPct(x.s[0], x.n)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  if (secoes.has("vencer")) {
+    const L = termosTCT.filter((t) => st(t) === "VIGENTE").map((t) => ({ t, d: relDias(t.fimVigenciaData) })).filter((x) => x.d != null && x.d >= 0 && x.d <= 365).sort((a, b) => a.d - b.d);
+    const faixa = (a, b) => L.filter((x) => x.d >= a && x.d <= b).length;
+    h += `<div class="rel-secao rel-secao-nova"><h2>Termos que vencem nos próximos 12 meses (${relN(L.length)})</h2>
+      <div class="rel-kpis">${relKpiHTML(relN(faixa(0, 30)), "Em até 30 dias", "#B23A2F")}${relKpiHTML(relN(faixa(31, 90)), "De 31 a 90 dias", "#C98A12")}${relKpiHTML(relN(faixa(91, 180)), "De 91 a 180 dias", "#6B7280")}${relKpiHTML(relN(faixa(181, 365)), "De 181 a 365 dias", "#1E7D45")}</div>
+      <table><thead><tr><th>MUNICÍPIO</th><th>UNIDADE</th><th>DEPARTAMENTO</th><th>FIM DA VIGÊNCIA</th><th class="num">DIAS</th><th>PROCESSO SEI</th></tr></thead><tbody>
+      ${L.map(({ t, d }) => `<tr><td>${escapeHTML(nomeMunicipioLimpo(t.participe).nome)}</td><td>${escapeHTML(rotuloUnidadeTermoCfcr(t))}</td><td>${escapeHTML(t.departamento)}</td><td>${relData(t.fimVigenciaData)}</td><td class="num">${relN(d)}</td><td>${escapeHTML(t.processoSei || "—")}</td></tr>`).join("") || `<tr><td colspan="6">Nenhum termo vence nos próximos 12 meses.</td></tr>`}</tbody></table>
+      ${relLeituraHTML("Lista de renovação: os primeiros são os que perdem a vigência antes. Um município que tem outro termo vigente com prazo maior não fica sem cooperação quando este vence.")}</div>`;
+  }
+
+  if (secoes.has("objetos")) {
+    const m = new Map();
+    for (const t of termosTCT) for (const s of t.servicos || []) if (oferecido(s)) { const x = m.get(s.servicoNome) || { n: 0, vig: 0 }; x.n++; if (st(t) === "VIGENTE") x.vig++; m.set(s.servicoNome, x); }
+    const L = [...m.entries()].sort((a, b) => b[1].n - a[1].n);
+    h += `<div class="rel-secao rel-secao-nova"><h2>Objetos acordados (${relN(L.length)})</h2>
+      <table><thead><tr><th>OBJETO</th><th class="num">TERMOS QUE PREVEEM</th><th class="num">% DOS TERMOS</th><th class="num">EM TERMOS VIGENTES</th></tr></thead><tbody>
+      ${L.map(([k, x]) => `<tr><td>${escapeHTML(k)}</td><td class="num">${relN(x.n)}</td><td class="num">${relPct(x.n, termosTCT.length)}</td><td class="num">${relN(x.vig)}</td></tr>`).join("")}</tbody></table>
+      <p class="rel-nota">Conta o objeto quando o termo o prevê com periodicidade e especificação. ${relN(termosTCT.filter((t) => !(t.servicos || []).some(oferecido)).length)} termo(s) não têm nenhum objeto preenchido.</p></div>`;
+  }
+
+  if (secoes.has("repasse")) {
+    const g = new Map();
+    termosTCT.forEach((t) => { const k = t.temRepasse || "Não informado"; g.set(k, (g.get(k) || 0) + 1); });
+    const obs = termosTCT.filter((t) => t.temRepasse === "Sim" || t.repasseObservacao);
+    h += `<div class="rel-secao"><h2>Recurso financeiro</h2>
+      <table><thead><tr><th>TEM REPASSE?</th><th class="num">TERMOS</th><th class="num">%</th></tr></thead><tbody>${[...g.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${escapeHTML(k)}</td><td class="num">${relN(n)}</td><td class="num">${relPct(n, termosTCT.length)}</td></tr>`).join("")}</tbody></table>
+      ${obs.length ? `<h3 style="margin-top:12px">Termos com repasse ou observação</h3><table><thead><tr><th>MUNICÍPIO</th><th>DEPARTAMENTO</th><th>REPASSE</th><th>OBSERVAÇÃO</th></tr></thead><tbody>${obs.map((t) => `<tr><td>${escapeHTML(nomeMunicipioLimpo(t.participe).nome)}</td><td>${escapeHTML(t.departamento)}</td><td>${escapeHTML(t.temRepasse)}</td><td>${escapeHTML(t.repasseObservacao || t.recursoFinanceiroOriginal || "—")}</td></tr>`).join("")}</tbody></table>` : ""}</div>`;
+  }
+
+  if (secoes.has("anexo")) {
+    const L = [...termosTCT].sort((a, b) => nomeMunicipioLimpo(a.participe).nome.localeCompare(nomeMunicipioLimpo(b.participe).nome, "pt-BR") || String(a.departamento).localeCompare(String(b.departamento)));
+    h += `<div class="rel-secao rel-secao-nova rel-anexo"><h2>Anexo: lista completa de termos (${relN(L.length)})</h2>
+      <p class="rel-nota">Em ordem alfabética de município.</p>
+      <table><thead><tr><th>MUNICÍPIO</th><th>UNIDADE</th><th>DEPTO.</th><th>FIM DA VIGÊNCIA</th><th>SITUAÇÃO</th><th>PROCESSO SEI</th><th>REPASSE</th><th>OBJETOS ACORDADOS</th></tr></thead><tbody>
+      ${L.map((t) => { const s = st(t), obj = (t.servicos || []).filter(oferecido).map((x) => x.servicoNome); return `<tr><td>${escapeHTML(nomeMunicipioLimpo(t.participe).nome)}</td><td>${escapeHTML(rotuloUnidadeTermoCfcr(t))}</td><td>${escapeHTML(t.departamento)}</td><td>${relData(t.fimVigenciaData)}</td>${celSit(s)}<td>${escapeHTML(t.processoSei || "—")}</td><td>${escapeHTML(t.temRepasse || "—")}</td><td>${escapeHTML(obj.join("; ") || "—")}</td></tr>`; }).join("")}</tbody></table></div>`;
+  }
+  return `<h1>Termos de Cooperação Técnica com municípios</h1><h3>CFCR · relatório detalhado · DEPAF / Polícia Civil da Bahia</h3><p class="rel-topo">Gerado em ${hoje.toLocaleDateString("pt-BR")}, com o dado do momento.</p>` + h;
+}
+
+// ---------------------------------------------------------------- Acordos congêneres (GDG)
+const OPCOES_REL_ACORDOS = [
+  { id: "visao", rot: "Visão geral", desc: "Total de acordos e situação de cada um.", fixo: true },
+  { id: "tema", rot: "Por tema e por parceiro", desc: "Todos os temas e todos os parceiros, não só os 10 que mais aparecem." },
+  { id: "prazos", rot: "Prazos", desc: "Acordos vigentes por data de fim, e os vencidos." },
+  { id: "anexo", rot: "Anexo: lista completa de acordos", desc: "Partícipes, departamento, objeto por extenso, tema, situação, fim da vigência, processo SEI e repasse." },
+];
+
+function montarRelatorioAcordosDetalhado(G, secoes) {
+  const hoje = new Date();
+  const COR = { VIGENTE: "#1E7D45", VENCIDO: "#B23A2F", "EM CONSTRUÇÃO": "#C98A12", INDETERMINADO: "#2B5CA8" };
+  const celSit = (s) => `<td style="color:${COR[s] || "#6B7280"};font-weight:600">${escapeHTML(s)}</td>`;
+  const porStatus = new Map(); G.forEach((r) => porStatus.set(r.status, (porStatus.get(r.status) || 0) + 1));
+  let h = `<h1>Acordos congêneres do Gabinete do Delegado-Geral</h1><h3>CFCR · relatório detalhado · DEPAF / Polícia Civil da Bahia</h3>
+    <p class="rel-topo">Gerado em ${hoje.toLocaleDateString("pt-BR")}, com o dado do momento.</p>
+    <div class="rel-secao"><h2>Fonte e critérios</h2>
+      <p class="rel-nota">Fonte: base de termos de cooperação do portal DEPAF (planilha da CFCR), registros do GDG e demais parcerias institucionais. Universo: ${relN(G.length)} acordos. Eles nunca entram nos totais dos termos de cooperação técnica com municípios.</p>
+      <ul class="rel-nota" style="padding-left:18px;margin-top:0"><li>Tema é classificação proposta a partir do processo SEI, para leitura; não vem da planilha de origem.</li><li>Um acordo pode reunir mais de uma instituição parceira; na contagem por parceiro, ele entra em cada uma.</li><li>As contrapartidas são em bens e serviços, sem repasse financeiro, salvo onde a coluna de repasse diz o contrário.</li></ul>
+      ${siglasHTML(["GDG", "SEI"])}
+    </div>
+    <div class="rel-secao"><h2>Visão geral</h2>
+      <div class="rel-kpis">${relKpiHTML(relN(G.length), "Acordos", "#22262E")}${[...porStatus.entries()].sort((a, b) => b[1] - a[1]).map(([s, n]) => relKpiHTML(relN(n), s.toLowerCase(), COR[s] || "#6B7280")).join("")}</div></div>`;
+
+  if (secoes.has("tema")) {
+    const t = new Map(), p = new Map();
+    G.forEach((r) => { const x = t.get(r.tema) || { n: 0, vig: 0 }; x.n++; if (r.status === "VIGENTE") x.vig++; t.set(r.tema, x); r.parceiros.forEach((k) => p.set(k, (p.get(k) || 0) + 1)); });
+    h += `<div class="rel-secao rel-secao-nova"><h2>Por tema</h2>
+      <table><thead><tr><th>TEMA</th><th class="num">ACORDOS</th><th class="num">VIGENTES</th></tr></thead><tbody>${[...t.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr><td>${escapeHTML(k)}</td><td class="num">${relN(x.n)}</td><td class="num">${relN(x.vig)}</td></tr>`).join("")}</tbody></table>
+      <h2 style="margin-top:18px">Por parceiro (${relN(p.size)})</h2>
+      <table><thead><tr><th>PARCEIRO</th><th class="num">ACORDOS</th></tr></thead><tbody>${[...p.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR")).map(([k, n]) => `<tr><td>${escapeHTML(k)}</td><td class="num">${relN(n)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  if (secoes.has("prazos")) {
+    const vig = G.filter((r) => r.dias != null && r.dias >= 0).sort((a, b) => a.dias - b.dias), ven = G.filter((r) => r.status === "VENCIDO").sort((a, b) => new Date(b.fimVigenciaData || 0) - new Date(a.fimVigenciaData || 0));
+    h += `<div class="rel-secao rel-secao-nova"><h2>Prazos</h2>
+      <h3>Vigentes, do que vence primeiro ao último (${relN(vig.length)})</h3>
+      <table><thead><tr><th>PARTÍCIPES</th><th>TEMA</th><th>FIM DA VIGÊNCIA</th><th class="num">DIAS</th><th>FAIXA</th></tr></thead><tbody>${vig.map((r) => `<tr><td>${escapeHTML(r.parceiros.join(", "))}</td><td>${escapeHTML(r.tema)}</td><td>${relData(r.fimVigenciaData)}</td><td class="num">${relN(r.dias)}</td><td>${escapeHTML(String(FAIXA_VENCIMENTO_CFCR(r.dias)).replace(/<[^>]+>/g, ""))}</td></tr>`).join("") || `<tr><td colspan="5">Nenhum.</td></tr>`}</tbody></table>
+      <h3 style="margin-top:14px">Vencidos (${relN(ven.length)})</h3>
+      <table><thead><tr><th>PARTÍCIPES</th><th>TEMA</th><th>VENCEU EM</th><th>PROCESSO SEI</th></tr></thead><tbody>${ven.map((r) => `<tr><td>${escapeHTML(r.parceiros.join(", "))}</td><td>${escapeHTML(r.tema)}</td><td>${relData(r.fimVigenciaData)}</td><td>${escapeHTML(r.processoSei || "—")}</td></tr>`).join("") || `<tr><td colspan="4">Nenhum.</td></tr>`}</tbody></table></div>`;
+  }
+
+  if (secoes.has("anexo")) {
+    const L = [...G].sort((a, b) => String(a.status).localeCompare(String(b.status)) || String(a.participe).localeCompare(String(b.participe), "pt-BR"));
+    h += `<div class="rel-secao rel-secao-nova rel-anexo"><h2>Anexo: lista completa de acordos (${relN(L.length)})</h2>
+      <table><thead><tr><th>PARTÍCIPES</th><th>DEPTO.</th><th>OBJETO</th><th>TEMA</th><th>SITUAÇÃO</th><th>FIM</th><th>PROCESSO SEI</th><th>REPASSE</th></tr></thead><tbody>
+      ${L.map((r) => `<tr><td>${escapeHTML(r.participe)}</td><td>${escapeHTML(r.departamento || "—")}</td><td>${escapeHTML(r.objeto || "—")}</td><td>${escapeHTML(r.tema)}</td>${celSit(r.status)}<td>${relData(r.fimVigenciaData)}</td><td>${escapeHTML(r.processoSei || "—")}</td><td>${escapeHTML(r.temRepasse || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  return h;
 }
 
 // Atualizar as planilhas de contratos pelo site (só admin). Pedido direto:
@@ -17580,7 +17935,8 @@ async function carregarContratosPortal(portalSlug) {
   montarAbas(lista, resumo);
 
   document.getElementById("contratos-baixar-relatorio").addEventListener("click", () => {
-    abrirRelatorioImprimivel("CPG - Contratos · Relatório de Prazos e Garantias", montarRelatorioContratos(resumo, lista, unidadeGestoraTopo));
+    dialogoRelatorioDetalhado({ titulo: "Baixar relatório de contratos (PDF)", texto: "O relatório abre numa página pronta para imprimir ou salvar como PDF, com os números do momento, os critérios explicados e as tabelas completas das seções escolhidas.", opcoes: OPCOES_REL_CONTRATOS,
+      aoGerar: (secoes) => abrirRelatorioImprimivel("Contratos · relatório detalhado", montarRelatorioContratosDetalhado(resumo, lista, unidadeGestoraTopo, secoes), { css: CSS_RELATORIO_DETALHADO }) });
   });
   document.getElementById("contratos-atualizar-planilhas")?.addEventListener("click", () => {
     abrirAtualizacaoPlanilhasContratos(portalSlug, () => carregarContratosPortal(portalSlug));
