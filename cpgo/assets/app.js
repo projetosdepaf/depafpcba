@@ -117,6 +117,7 @@
   const renderTop = () => {
     $$('[data-year]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.year) === S.year)));
     $('#f-clear').hidden = !S.comp && !S.usp && !S.stage;
+    $('#f-reset').hidden = !S.comp && !S.usp && !S.stage && !S.path.length && !S.det;
     const lg = $('#lg-ent'); const old = lg.querySelector('svg'); if (old) old.remove(); lg.prepend(glyph('Em execução', TIME[S.year], 'Entrega'));
     // os cartões contam o recorte sem a situação escolhida, para dar para trocar de um para outro (filtro cruzado)
     const E = D.entregas.filter(passBase); const n = (f) => E.filter(f).length;
@@ -306,17 +307,32 @@
     const E = ents();
     box.append(h('h2', 'v-t', `Entregas por unidade responsável (USP), situação no fim de ${S.year}`));
     box.append(legenda());
-    const por = new Map(); E.forEach((e) => { const u = e.usp || 'Sem USP'; if (!por.has(u)) por.set(u, []); por.get(u).push(e); });
+    // As barras mostram todas as unidades (só o compromisso recorta); a unidade e a situação escolhidas
+    // ficam acesas e o resto apagado, e a lista abaixo traz as entregas do recorte (filtro cruzado).
+    const todas = D.entregas.filter((e) => !S.comp || e.id_compromisso === S.comp);
+    const por = new Map(); todas.forEach((e) => { const u = e.usp || 'Sem USP'; if (!por.has(u)) por.set(u, []); por.get(u).push(e); });
     const lin = [...por.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
     const max = Math.max(1, ...lin.map((x) => x[1].length));
-    const tab = h('div', 'v-barras');
+    const escolher = (u, g) => {
+      const mesmo = S.usp === u && S.stage === g;
+      S.usp = mesmo ? '' : u; S.stage = mesmo ? '' : g; S.det = null; S.path = [];
+      $('#f-usp').value = S.usp; render();
+      if (!mesmo) requestAnimationFrame(() => { const l = $('#v-lista'); if (l) l.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); });
+    };
+    const tab = h('div', 'v-barras' + (S.usp || S.stage ? ' filtrando' : ''));
     lin.forEach(([u, rs]) => {
-      const row = h('div', 'v-row'); row.append(h('span', 'v-u', u));
+      const row = h('div', 'v-row' + (S.usp === u ? ' on' : ''));
+      const nome = h('button', 'v-u', u); nome.type = 'button'; nome.title = `Ver todas as entregas de ${u}`;
+      nome.addEventListener('click', () => escolher(u, ''));
+      row.append(nome);
       const bar = h('div', 'v-bar'); bar.style.width = `${(rs.length / max) * 100}%`;
       GRUPOS.forEach(([g, lab, cls]) => {
         const n = rs.filter((e) => grpY(e, S.year) === g).length; if (!n) return;
-        const seg = h('button', 'v-seg ' + cls); seg.type = 'button'; seg.style.flex = String(n); seg.title = `${u}: ${n} ${lab}`; seg.textContent = n;
-        seg.addEventListener('click', () => { S.usp = u; S.stage = g; $('#f-usp').value = u; render(); });
+        const aceso = (!S.usp || S.usp === u) && (!S.stage || S.stage === g);
+        const seg = h('button', 'v-seg ' + cls + (aceso ? '' : ' apagado')); seg.type = 'button'; seg.style.flex = String(n);
+        seg.title = S.usp === u && S.stage === g ? `${u}: ${n} ${lab} · clique de novo para desfazer` : `${u}: ${n} ${lab} · ver quais são`;
+        seg.setAttribute('aria-pressed', String(S.usp === u && S.stage === g)); seg.textContent = n;
+        seg.addEventListener('click', () => escolher(u, g));
         bar.append(seg);
       });
       row.append(bar, h('span', 'v-n', nf.format(rs.length)));
@@ -324,7 +340,30 @@
     });
     if (!lin.length) tab.append(h('p', 'empty', 'Nenhuma entrega nesse recorte.'));
     box.append(tab);
+
+    if (!S.usp && !S.stage) { box.append(h('p', 'v-s v-dica', 'Clique num pedaço da barra para ver quais entregas estão ali, ou no nome da unidade para ver todas as dela.')); return; }
+    const lista = h('div', 'v-lista'); lista.id = 'v-lista';
+    const g = GRUPOS.find((x) => x[0] === S.stage);
+    const cab = h('div', 'v-lista-cab');
+    cab.append(h('h3', null, `${plural(E.length, 'entrega', 'entregas')}${S.usp ? ` · ${S.usp}` : ''}${g ? ` · ${g[1]}` : ''}`));
+    const volta = h('button', 'ghost', 'Voltar ao início'); volta.type = 'button'; volta.addEventListener('click', limparTudo);
+    cab.append(volta); lista.append(cab);
+    const ul = h('ul', 'v-ents');
+    E.slice().sort((a, b) => String(a.cod_compromisso).localeCompare(String(b.cod_compromisso)) || String(a.cod_iniciativa).localeCompare(String(b.cod_iniciativa))).forEach((e) => {
+      const li = h('li', S.det === e.id_entrega ? 'sel' : null);
+      const b = h('button', 'v-ent'); b.type = 'button'; b.setAttribute('aria-expanded', String(S.det === e.id_entrega));
+      const gy = grpY(e, S.year);
+      b.append(h('span', 'm-chip ' + corDe(gy), st(e, S.year)), h('span', 'v-ent-n', e.entrega), h('small', null, `${e.cod_compromisso} · ${e.compromisso} › ${e.cod_iniciativa} · ${e.iniciativa}${S.usp ? '' : ` · ${e.usp || 'Sem USP'}`}`));
+      b.addEventListener('click', () => { S.det = S.det === e.id_entrega ? null : e.id_entrega; renderUsp(); });
+      li.append(b);
+      if (S.det === e.id_entrega) li.append(detailCard(e));
+      ul.append(li);
+    });
+    if (!E.length) ul.append(h('li', 'empty', 'Nenhuma entrega nesse recorte.'));
+    lista.append(ul); box.append(lista);
   };
+  // volta ao estado de abertura: sem compromisso, unidade, situação ou entrega escolhida
+  const limparTudo = () => { S.comp = ''; S.usp = ''; S.stage = ''; S.det = null; S.path = []; $('#f-comp').value = ''; $('#f-usp').value = ''; render(); };
 
   const renderMatriz = () => {
     const box = $('#v-matriz'); box.replaceChildren();
@@ -546,7 +585,8 @@
     });
     $('#f-comp').addEventListener('change', (e) => { S.comp = e.target.value; S.path = []; render(); });
     $('#f-usp').addEventListener('change', (e) => { S.usp = e.target.value; S.path = []; render(); });
-    $('#f-clear').addEventListener('click', () => { S.comp = ''; S.usp = ''; S.stage = ''; $('#f-comp').value = ''; $('#f-usp').value = ''; S.path = []; render(); });
+    $('#f-clear').addEventListener('click', limparTudo);
+    $('#f-reset').addEventListener('click', limparTudo);
     $$('[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; renderVista(); }));
     $('#rel-pdf').addEventListener('click', abrirRelatorio);
     $('#d-order').addEventListener('change', (e) => { S.order = e.target.value; S.path = []; renderDecomp(); });

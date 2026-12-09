@@ -227,3 +227,21 @@ button.kpi[aria-pressed="true"] { border-color: var(--core); background: var(--p
 .m-tab td small { display: block; color: var(--muted); font-size: 0.68rem; margin-top: 0.15rem; }
 .m-det td { padding: 0.5rem 0 1rem 2.8rem; }
 .nums-i li.nota { color: var(--gold); }
+
+/* Por unidade: filtro cruzado e lista do recorte */
+.v-u { background: none; border: 0; padding: 0; font: inherit; font-size: 0.85rem; color: var(--fg); cursor: pointer; text-align: right; }
+.v-u:hover, .v-u:focus-visible { text-decoration: underline; }
+.v-row.on .v-u { font-weight: 700; }
+.v-seg.apagado { opacity: 0.25; }
+.v-seg[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
+.v-dica { margin-top: 0.9rem; }
+.v-lista { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.v-lista-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.5rem; }
+.v-lista-cab h3 { font-family: var(--display); font-size: 1rem; }
+.v-ents { list-style: none; padding: 0; margin: 0; }
+.v-ents > li { border-bottom: 1px solid var(--line); }
+.v-ent { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.7rem; align-items: baseline; width: 100%; min-width: 0; background: none; border: 0; padding: 0.55rem 0; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.v-ent .v-ent-n { font-size: 0.9rem; }
+.v-ent small { grid-column: 2; color: var(--muted); font-size: 0.76rem; }
+.v-ent:hover .v-ent-n, .v-ent:focus-visible .v-ent-n { text-decoration: underline; }
+.v-ents > li.sel { padding-bottom: 0.9rem; }
