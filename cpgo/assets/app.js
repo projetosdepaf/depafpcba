@@ -443,6 +443,16 @@
     .med b{color:#1d2426}
     .s-conc{color:#1e7d45}.s-and{color:#2b5ca8}.s-nao{color:#b23a2f}.s-sem{color:#6b7280}.s-desc{color:#6b7280;text-decoration:line-through}
     .nota{color:#56625f;font-size:9.5px}
+    .graf{margin:12px 0 16px;break-inside:avoid}
+    .graf figcaption{font:700 11px/1.3 system-ui,sans-serif;margin-bottom:3px}
+    .graf svg{display:block;width:100%;height:auto;font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+    .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:8.5px;color:#56625f;margin:2px 0 6px}
+    .lg span{display:inline-flex;align-items:center;gap:4px}
+    .lg i{display:inline-block;width:9px;height:9px;border-radius:1.5px}
+    .mult{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;margin-top:6px}
+    .sm{break-inside:avoid;border-top:1px solid #c9d0cf;padding-top:4px}
+    .sm b{display:block;font-size:9px;line-height:1.25}
+    .sm small{display:block;font-size:8px;color:#56625f;line-height:1.25;margin-bottom:2px}
     .bt{position:fixed;top:10px;right:10px;padding:8px 12px;border:2px solid #1d2426;background:#fff;font-weight:700;cursor:pointer}
     @media print{.bt{display:none}}`;
   const clsSit = (g) => ({ 'Concluída': 's-conc', 'Em andamento': 's-and', 'Não iniciada': 's-nao', 'Sem registro': 's-sem', 'Descontinuada': 's-desc' }[g] || '');
@@ -456,6 +466,107 @@
     const linhaConta = (rot, rs, y) => { const c = conta(rs, y); return `<tr><td>${rot}</td><td class="n">${nf.format(rs.length)}</td>${COLS.map((k) => `<td class="n">${c[k] || ''}</td>`).join('')}<td class="n">${rs.length ? pf.format(c['Concluída'] / rs.length) : '—'}</td></tr>`; };
     const cabConta = (rot) => `<tr><th>${rot}</th><th class="n">Entregas</th><th class="n">Concluídas</th><th class="n">Em andamento</th><th class="n">Não iniciadas</th><th class="n">Sem registro</th><th class="n">Descontinuadas</th><th class="n">% concluídas</th></tr>`;
     const agrupa = (rs, key) => { const m = new Map(); rs.forEach((e) => { const k = key(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return [...m.entries()]; };
+
+    // ---- gráficos (SVG no próprio relatório; mesmas cores de situação do texto) ----
+    const COR = { 'Concluída': '#1e7d45', 'Em andamento': '#2b5ca8', 'Não iniciada': '#b23a2f', 'Sem registro': '#c3c9cc', 'Descontinuada': '#fff' };
+    const TXT = { 'Concluída': '#fff', 'Em andamento': '#fff', 'Não iniciada': '#fff', 'Sem registro': '#1d2426', 'Descontinuada': '#56625f' };
+    const cut = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const legSit = (ks = COLS) => `<div class="lg">${ks.map((k) => `<span><i style="background:${COR[k]};${k === 'Descontinuada' ? 'border:1px dashed #56625f;' : ''}"></i>${k.toLowerCase()}</span>`).join('')}</div>`;
+    const presentes = (rs, ys) => COLS.filter((k) => rs.some((e) => ys.some((y) => grpDe(st(e, y)) === k)));
+
+    // A · barras por USP, divididas pela situação no ano escolhido
+    const grafA = (rs) => {
+      const lin = agrupa(rs, (e) => e.usp || 'Sem USP').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+      if (!lin.length) return '';
+      const W = 700, L = 96, R = 96, rowH = 17, bw = W - L - R, H = lin.length * rowH + 2, max = Math.max(...lin.map((x) => x[1].length));
+      let s = '';
+      lin.forEach(([u, es], i) => {
+        const y = i * rowH + 1, c = conta(es, Y); let x = L;
+        s += `<text x="${L - 6}" y="${y + 10.5}" text-anchor="end" font-size="9" fill="#1d2426">${esc(u)}</text>`;
+        COLS.forEach((k) => {
+          if (!c[k]) return; const w = (c[k] / max) * bw;
+          s += `<rect x="${r1(x)}" y="${y}" width="${r1(Math.max(w - 1.5, 1))}" height="13" rx="1.5" fill="${COR[k]}"${k === 'Descontinuada' ? ' stroke="#56625f" stroke-dasharray="2 1.5"' : ''}/>`;
+          if (w >= 12) s += `<text x="${r1(x + (w - 1.5) / 2)}" y="${y + 9.6}" text-anchor="middle" font-size="8" font-weight="700" fill="${TXT[k]}">${c[k]}</text>`;
+          x += w;
+        });
+        s += `<text x="${W - R + 8}" y="${y + 10.5}" font-size="8.5" fill="#56625f">${es.length} · ${pf.format(c['Concluída'] / es.length)} concluídas</text>`;
+      });
+      return `<figure class="graf"><figcaption>Entregas por unidade responsável (USP), situação no fim de ${Y}</figcaption>${legSit(presentes(rs, [Y]))}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entregas por USP e situação">${s}</svg></figure>`;
+    };
+
+    // B · faixa ano a ano: uma linha por entrega, um quadrado por ano
+    const grafB = (rs) => {
+      const comps = agrupa(rs, (e) => e.id_compromisso).sort((a, b) => a[0].localeCompare(b[0]));
+      if (!comps.length) return '';
+      const W = 700, rowH = 10.6, head = 16, sq = 8.2, xs = [0, 11, 22];
+      let y = 12, s = `${['2024', '2025', '2026'].map((t, i) => `<text x="${xs[i] + sq / 2}" y="8" text-anchor="middle" font-size="6.5" fill="#56625f">${t.slice(2)}</text>`).join('')}`;
+      comps.forEach(([, rc]) => {
+        y += 4; s += `<text x="0" y="${r1(y + 9)}" font-size="8.5" font-weight="700" fill="#1d2426">${esc(rc[0].cod_compromisso)} · ${esc(rc[0].compromisso)}</text>`; y += head - 4;
+        rc.slice().sort((a, b) => String(a.cod_iniciativa).localeCompare(String(b.cod_iniciativa), 'pt-BR', { numeric: true })).forEach((e) => {
+          [2024, 2025, 2026].forEach((ano, i) => {
+            const k = grpDe(st(e, ano));
+            s += `<rect x="${xs[i]}" y="${r1(y + 1)}" width="${sq}" height="${sq}" rx="1" fill="${COR[k]}"${k === 'Descontinuada' ? ' stroke="#56625f" stroke-dasharray="1.5 1"' : ''}${carried(e, ano) ? ' opacity=".45"' : ''}><title>${ano}: ${esc(st(e, ano))}</title></rect>`;
+          });
+          s += `<text x="38" y="${r1(y + 8)}" font-size="7" font-family="ui-monospace,monospace" fill="#56625f">${esc(e.id_entrega)}</text><text x="60" y="${r1(y + 8)}" font-size="7.6" fill="#1d2426">${esc(cut(e.entrega, 128))}</text>`;
+          y += rowH;
+        });
+      });
+      return `<figure class="graf"><figcaption>Situação de cada entrega, ano a ano (2024, 2025, 2026)</figcaption>${legSit(presentes(rs, [2024, 2025, 2026]))}<p class="nota">Quadrado mais claro: situação mantida do ano anterior, porque a planilha não registrou mudança.</p><svg viewBox="0 0 ${W} ${r1(y + 2)}" role="img" aria-label="Situação de cada entrega por ano">${s}</svg></figure>`;
+    };
+
+    // C · quantidade informada × meta do PPA, entregas com meta numérica
+    const grafC = (rc) => {
+      const L0 = rc.filter((e) => e.meta_num != null && e.meta_num > 0 && e.qtd_total != null);
+      if (!L0.length) return '';
+      const W = 700, L = 300, bw = 250, rowH = 15, H = L0.length * rowH + 2;
+      let s = '';
+      L0.forEach((e, i) => {
+        const y = i * rowH + 1, t = e.qtd_total, m = e.meta_num, f = Math.min(1, t / m), ok = t >= m;
+        s += `<text x="0" y="${y + 9.5}" font-size="7" font-family="ui-monospace,monospace" fill="#56625f">${esc(e.id_entrega)}</text><text x="24" y="${y + 9.5}" font-size="8.3" fill="#1d2426">${esc(cut(e.entrega, 62))}</text>`;
+        s += `<rect x="${L}" y="${y + 1}" width="${bw}" height="10" rx="1.5" fill="#e8eceb"/>`;
+        if (f > 0) s += `<rect x="${L}" y="${y + 1}" width="${r1(Math.max(f * bw, 2))}" height="10" rx="1.5" fill="${ok ? COR['Concluída'] : '#56625f'}"/>`;
+        s += `<text x="${L + bw + 8}" y="${y + 9.5}" font-size="8.3" fill="#1d2426">${nf.format(t)} de ${nf.format(m)} <tspan fill="#56625f">${t > m ? '· acima da meta' : `(${pf.format(t / m)})`}${e.qtd_tipo === 'anual' ? ' · soma dos anos' : ''}</tspan></text>`;
+      });
+      return `<figure class="graf"><figcaption>Quantidade informada × meta do PPA</figcaption><p class="nota">Só entregas com meta numérica e quantidade na planilha. Vale a posição mais recente; quando a planilha registra o que entrou em cada ano, vale a soma. Verde: meta alcançada.</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quantidade informada em relação à meta do PPA">${s}</svg></figure>`;
+    };
+
+    // D · planejado × apurado, um quadro por indicador
+    const quadro = (titulo, sub, pontos, un, extra = '') => {
+      const W = 210, H = 104, xs = [52, 112, 172], vals = pontos.flatMap((p) => [p.pl, p.ap]).concat(extra && extra.ref != null ? [extra.ref] : []).filter((v) => v != null);
+      const lo = Math.min(0, ...vals), hi0 = Math.max(0, ...vals), hi = hi0 === lo ? lo + 1 : hi0;
+      const y = (v) => r1(80 - ((v - lo) / (hi - lo)) * 60);
+      let s = `<line x1="20" x2="${W - 4}" y1="${y(0)}" y2="${y(0)}" stroke="#c9d0cf" stroke-width="1"/>`;
+      if (extra && extra.ref != null) s += `<line x1="20" x2="${W - 4}" y1="${y(extra.ref)}" y2="${y(extra.ref)}" stroke="#56625f" stroke-width="1" stroke-dasharray="3 2"/><text x="20" y="${y(extra.ref) - 3}" font-size="7" fill="#56625f" stroke="#fff" stroke-width="2.6" paint-order="stroke">referência ${esc(extra.refTxt)}</text>`;
+      pontos.forEach((p, i) => {
+        const x = xs[i];
+        s += `<text x="${x}" y="${H - 3}" text-anchor="middle" font-size="7.5" fill="#56625f">${esc(p.rot)}</text>`;
+        if (p.ns) { s += `<text x="${x}" y="${y(0) - 4}" text-anchor="middle" font-size="7.5" fill="#9aa5a7">NS</text>`; return; }
+        if (p.pl != null) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${y(p.pl)}" y2="${y(p.pl)}" stroke="#1d2426" stroke-width="2"/>`;
+        if (p.ap == null) { s += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="6.5" fill="#56625f">sem apuração</text>`; return; }
+        const fill = p.parcial ? '#fff' : p.cor || '#56625f';
+        s += `<circle cx="${x}" cy="${y(p.ap)}" r="3.6" fill="${fill}" stroke="${p.parcial ? '#2b5ca8' : fill}" stroke-width="${p.parcial ? 1.6 : 0}"/>`;
+        s += `<text x="${x + 13}" y="${y(p.ap) + 3}" font-size="7.5" font-weight="700" fill="#1d2426" stroke="#fff" stroke-width="2.6" paint-order="stroke">${esc(p.apTxt)}</text>`;
+      });
+      return `<div class="sm"><b>${esc(titulo)}</b><small>${sub}</small><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}">${s}</svg></div>`;
+    };
+    const grafD = (lista) => {
+      const ids = [...new Set(lista.map((r) => r.id_indicador))];
+      if (!ids.length) return '';
+      const q = ids.map((id) => {
+        const ind = lista.filter((r) => r.id_indicador === id).sort((a, z) => a.ano - z.ano), un = ind[0].unidade, pol = ind[0].polaridade === -1 ? -1 : 1;
+        const pontos = ind.map((r) => ({
+          rot: r.apuracao_parcial ? `${r.ano} (até 30/06)` : String(r.ano), ns: r.planejado == null && r.apurado == null,
+          pl: r.planejado, ap: r.apurado, parcial: r.apuracao_parcial, apTxt: r.apurado == null ? '' : fmtN(r.apurado, un),
+          cor: r.planejado == null || r.apurado == null ? null : ((pol > 0 ? r.apurado >= r.planejado : r.apurado <= r.planejado) ? COR['Concluída'] : COR['Não iniciada']),
+        }));
+        const dono = ind[0].tipo === 'resultado' ? `resultado da iniciativa ${esc((rsIni(ind[0].id_iniciativa) || {}).cod_iniciativa || '')}` : `indicador de ${esc(ind[0].entregas.join(', '))}`;
+        return quadro(ind[0].curto, `${dono} · meta do PPA ${fmtN(ind[0].meta_ppa, un)}${pol < 0 ? ' · quanto menor, melhor' : ''}`, pontos, un);
+      });
+      return `<figure class="graf"><figcaption>Indicadores: planejado × apurado</figcaption><p class="nota">Traço: planejado no ano. Ponto: apurado (verde dentro do planejado, vermelho fora; vazado em 2026, apuração parcial que não se compara com a meta do ano). NS: não se apurava no período.</p><div class="mult">${q.join('')}</div></figure>`;
+    };
+    const virg = (t) => String(t ?? '').replace(/^(-?\d+)\.(\d+)(%?)$/, '$1,$2$3');
+    const rsIni = (iid) => D.entregas.find((e) => e.id_iniciativa === iid);
 
     let h = `<button class="bt" onclick="window.print()">Imprimir / salvar como PDF</button>
       <h1>Programa 437 · Bahia mais Segura</h1>
@@ -488,8 +599,8 @@
       <table><thead>${cabConta('Ano')}</thead><tbody>${[2024, 2025, 2026].map((y) => linhaConta(String(y), E, y)).join('')}</tbody></table>
       <h3>Por compromisso, no fim de ${Y}</h3>
       <table><thead>${cabConta('Compromisso')}</thead><tbody>${agrupa(E, (e) => e.id_compromisso).sort((a, b) => a[0].localeCompare(b[0])).map(([, rs]) => linhaConta(`<span class="cod">${esc(rs[0].cod_compromisso)}</span>${esc(rs[0].compromisso)}`, rs, Y)).join('')}</tbody></table>
-      <h3>Por unidade responsável (USP), no fim de ${Y}</h3>
-      <table><thead>${cabConta('USP')}</thead><tbody>${agrupa(E, (e) => e.usp || 'Sem USP').sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([u, rs]) => linhaConta(esc(u), rs, Y)).join('')}</tbody></table>`;
+      ${grafA(E)}
+      <div class="quebra">${grafB(E)}</div>`;
 
     // detalhe: compromisso → iniciativa → entrega
     const indLinhas = (lista) => {
@@ -509,6 +620,8 @@
     };
     agrupa(E, (e) => e.id_compromisso).sort((a, b) => a[0].localeCompare(b[0])).forEach(([, rc]) => {
       h += `<div class="comp"><h2><span class="cod">${esc(rc[0].cod_compromisso)}</span>${esc(rc[0].compromisso)}</h2><p class="nota">${esc(rc[0].compromisso_completo || '')}</p>`;
+      const idsC = new Set(rc.map((e) => e.id_entrega)), inisC = new Set(rc.map((e) => e.id_iniciativa));
+      h += grafC(rc) + grafD(D.indicadores.filter((r) => (r.tipo === 'entrega' && r.entregas.some((x) => idsC.has(x))) || (r.tipo === 'resultado' && inisC.has(r.id_iniciativa))));
       agrupa(rc, (e) => e.id_iniciativa).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true })).forEach(([iid, ri]) => {
         const res = D.indicadores.filter((r) => r.tipo === 'resultado' && r.id_iniciativa === iid);
         const c = conta(ri, Y);
@@ -545,7 +658,14 @@
       h += `<div class="quebra"><h2>Indicadores do programa</h2>
         <p>Medem a segurança pública na Bahia como um todo, com a contribuição de vários órgãos. Não são atribuídos a nenhuma entrega da Polícia Civil e não entram na avaliação das entregas acima.</p>
         <table><thead><tr><th>Indicador</th><th>Unidade</th>${per.map((x) => `<th class="n">${esc(x)}</th>`).join('')}<th>Sentido</th></tr></thead><tbody>
-        ${nomes.map((n) => { const L = D.programa.filter((p) => p.indicador === n); return `<tr><td>${esc(n)}</td><td>${esc(L[0].unidade)}</td>${per.map((x) => { const r = L.find((p) => p.periodo === x); return `<td class="n">${r ? esc(r.valor_original) : '—'}</td>`; }).join('')}<td>${L[0].polaridade === -1 ? 'quanto menor, melhor' : 'quanto maior, melhor'}</td></tr>`; }).join('')}</tbody></table></div>`;
+        ${nomes.map((n) => { const L = D.programa.filter((p) => p.indicador === n); return `<tr><td>${esc(n)}</td><td>${esc(L[0].unidade)}</td>${per.map((x) => { const r = L.find((p) => p.periodo === x); return `<td class="n">${r ? esc(virg(r.valor_original)) : '—'}</td>`; }).join('')}<td>${L[0].polaridade === -1 ? 'quanto menor, melhor' : 'quanto maior, melhor'}</td></tr>`; }).join('')}</tbody></table>
+        <figure class="graf"><figcaption>Valor de referência × anos apurados</figcaption><p class="nota">Linha tracejada: valor de referência. Ponto: valor do ano (verde melhor que a referência, vermelho pior, conforme o sentido do indicador).</p>
+        <div class="mult">${nomes.map((n) => {
+          const L = D.programa.filter((p) => p.indicador === n), pol = L[0].polaridade === -1 ? -1 : 1, ref = L.find((p) => p.periodo === 'Referência');
+          const pontos = L.filter((p) => p.periodo !== 'Referência').map((p) => ({ rot: p.periodo, pl: null, ap: p.valor, apTxt: virg(p.valor_original),
+            cor: ref && p.valor != null ? ((pol > 0 ? p.valor >= ref.valor : p.valor <= ref.valor) ? COR['Concluída'] : COR['Não iniciada']) : null }));
+          return quadro(n, `${esc(L[0].unidade)} · ${pol < 0 ? 'quanto menor, melhor' : 'quanto maior, melhor'}`, pontos, L[0].unidade, ref ? { ref: ref.valor, refTxt: virg(ref.valor_original) } : '');
+        }).join('')}</div>${D.programa.some((p) => p.unidade === '%' && !/%/.test(p.valor_original)) ? '<p class="nota">Armas apreendidas, 2024: a planilha registra -0,65 sem o símbolo de %. O gráfico lê como -65%; se o valor for -0,65%, o ponto de 2024 fica perto de zero e ainda abaixo da referência. A confirmar com a EGPP.</p>' : ''}</figure></div>`;
     }
 
     if (D.alertas && D.alertas.length) {
