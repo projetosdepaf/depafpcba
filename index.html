@@ -613,17 +613,20 @@ body{background:var(--paper);color:var(--carvao);font-family:'Archivo',sans-seri
 .imp-aba small{display:block;color:#9AA3B2;margin-top:3px;letter-spacing:0}
 .imp-envio{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .imp-envio input[type=file]{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-xs);color:var(--carvao);max-width:100%}
-.imp-bloco{border-left:3px solid var(--paper-line);padding:8px 12px;margin:10px 0;background:var(--paper)}
-.imp-bloco.bloqueio{border-left-color:var(--terracota)}
-.imp-bloco.confirmar{border-left-color:var(--mostarda)}
-.imp-bloco.aviso{border-left-color:#56625F}
+.imp-bloco{border:1px solid var(--paper-line);border-radius:var(--radius-md);padding:10px 14px;margin:10px 0;background:var(--paper)}
 .imp-bloco h4{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-xs);letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px;color:var(--carvao)}
+.imp-bloco.bloqueio h4{color:var(--terracota)}
+.imp-bloco.confirmar h4{color:var(--mostarda)}
 .imp-bloco ul{margin:4px 0 0 16px;padding:0}
 .imp-bloco li{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-sm);line-height:1.5;color:#B8C0CE}
 .imp-resumo{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .imp-num{border:1.5px solid var(--paper-line);padding:8px 12px;min-width:110px}
 .imp-num b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;color:var(--carvao)}
 .imp-num span{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-xs);color:#9AA3B2;text-transform:uppercase;letter-spacing:.04em}
+.enc-rolagem{container-type:inline-size;max-height:460px}
+.enc-detalhe{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:4px 0 8px;position:sticky;left:10px;max-width:min(760px,calc(100cqw - 44px))}
+.enc-detalhe dt{color:#8E9B9D}
+.enc-detalhe dd{margin:0;overflow-wrap:anywhere}
 .imp-detalhe{margin:8px 0;border:1px solid var(--paper-line)}
 .imp-detalhe summary{cursor:pointer;padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-sm);color:var(--carvao)}
 .imp-detalhe .imp-lista{padding:4px 12px 10px;max-height:300px;overflow:auto}
@@ -683,7 +686,6 @@ body{background:var(--paper);color:var(--carvao);font-family:'Archivo',sans-seri
 .cfx-leg u{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .cfx-row{display:grid;grid-template-columns:minmax(0,220px) 1fr 44px;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-family:'IBM Plex Mono',monospace;font-size:var(--fs-ui-sm);color:var(--carvao);background:none;border:none;border-radius:6px;padding:6px 8px;cursor:pointer}
 .cfx-row:hover,.cfx-row.active{background:var(--paper)}
-.cfx-row.active{box-shadow:inset 3px 0 0 var(--cfcr-ok)}
 .cfx-row .cfx-bar1{display:block;height:13px;background:var(--cfcr-info);border-radius:3px;min-width:2px}
 .cfx-row em{font-style:normal;color:#8B93A3;text-align:right}
 .cfx-row.static{cursor:default}
@@ -1175,8 +1177,8 @@ details.painel-detalhes{border:1px solid var(--border-subtle)!important;border-r
 /* busca, modais, avisos e popovers */
 .busca-lista{border:1px solid var(--border-subtle);border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:0 12px 28px -10px rgba(0,0,0,.6)!important}
 html body .modal-caixa,html body .pop{border-radius:var(--radius-card);box-shadow:0 18px 40px -14px rgba(0,0,0,.7)!important;border:1px solid var(--border-subtle)}
-html body .toast{border-radius:var(--radius-md);box-shadow:0 10px 24px -10px rgba(0,0,0,.6)!important;border:1px solid var(--border-subtle)!important;border-left:3px solid var(--tinta)!important}
-.toast.erro{border-left-color:var(--terracota)!important}.toast.aviso{border-left-color:var(--mostarda)!important}.toast.sucesso{border-left-color:var(--oliva)!important}
+html body .toast{border-radius:var(--radius-md);box-shadow:0 10px 24px -10px rgba(0,0,0,.6)!important;border:1px solid var(--tinta)!important}
+html body .toast.erro{border-color:var(--terracota)!important}html body .toast.aviso{border-color:var(--mostarda)!important}html body .toast.sucesso{border-color:var(--oliva)!important}
 /* topo, cabeçalhos e rodapé: filetes finos em vez de 2-3px */
 .topbar{border-bottom:1px solid var(--border-subtle)}
 .tela-head{border-bottom:1px solid var(--paper-line)}
@@ -1267,7 +1269,6 @@ footer{border-top:1px solid var(--paper-line)}
 .pm-icone svg{width:15px;height:15px}
 .pm-portal-atual{font-weight:600}
 .pm-portal-atual.pm-no-portal.atual,.pm-sub-item.atual{background:var(--tinta-glow);color:var(--tinta)}
-.pm-sub-item.atual::before,.pm-portal-atual.atual::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--tinta)}
 .pm-sub{margin:2px 0 8px 22px;padding-left:8px;border-left:1px solid var(--paper-line)}
 .pm-sub .pm-item{font-size:var(--fs-ui);padding:7px 10px;color:#B7BFCC}
 .pm-sub .pm-item.atual{color:var(--tinta)}
@@ -2936,6 +2937,7 @@ const DESTINOS_BUSCA = [
   { id: "c-var", tipo: "Valores", t: "Contratos com variação de valor e o motivo", kw: "variacao valor aditivo inicial atual por que varia diferenca", portal: "orcamento", sub: "contratos", aba: ["contratos", "gerencial"], titulo: "Contratos com Variação de Valor" },
   { id: "c-cat", tipo: "Valores", t: "Contratos por categoria de objeto", kw: "categoria categorias tipo objeto ti transporte imoveis servicos", portal: "orcamento", sub: "contratos", aba: ["contratos", "porcategoria"] },
   { id: "c-sit", tipo: "Situação", t: "Situação dos contratos em cada categoria", kw: "situacao categoria vigentes vencidos vencer matriz", portal: "orcamento", sub: "contratos", menuItem: "matriz", ancoraSel: '[data-item="matriz"]' },
+  { id: "c-encerrados", tipo: "Situação", t: "Contratos encerrados", kw: "encerrado encerrados encerramento finalizado finalizados antigos historico acabou terminou", portal: "orcamento", sub: "contratos", menuItem: "encerrados", ancoraSel: '[data-item="encerrados"]' },
   { id: "c-crit", tipo: "Situação", t: "Criticidade dos contratos por setor demandante", kw: "criticidade setor demandante mapa gerencial", portal: "orcamento", sub: "contratos", aba: ["contratos", "gerencial"], titulo: "Contratos por Criticidade e Setor Demandante" },
   { id: "c-renov", tipo: "Prazos", t: "Acompanhamento da renovação de cada contrato", kw: "renovacao renovar tramites acompanhamento execucao prazo", portal: "orcamento", sub: "contratos", aba: ["contratos", "operacional"] },
   { id: "c-atual", tipo: "Situação", t: "Contratos atualizados recentemente", kw: "atualizados recentes recentemente novos mudaram", portal: "orcamento", sub: "contratos", aba: ["contratos", "atualizados"] },
@@ -3048,6 +3050,7 @@ const FONTES_BUSCA = [
     for (const [nome, e] of pessoas) base.push({ tipo: "Pessoa", t: nome, d: `${[...e.papeis].join(" e ")} em ${e.n} contrato${e.n > 1 ? "s" : ""}`, hay: normBusca(nome), portal: "orcamento", sub: "contratos", menuItem: "pessoas", ancoraSel: '[data-item="pessoas"]' });
     return base;
   } },
+  { k: "contratos-encerrados", portal: "orcamento", sub: "contratos", url: "/api/portais/orcamento/contratos/encerrados", itens: (dados) => dados.map((c) => ({ tipo: "Contrato encerrado", t: `${c.numeroContrato} · ${c.empresa || "sem empresa"}`, d: (c.objeto || "").slice(0, 90), hay: indiceBuscaContrato(c), portal: "orcamento", sub: "contratos", menuItem: "encerrados", preencher: { sel: "#enc-busca", valor: `${c.numeroContrato} ${c.empresa || ""}`.trim() } })) },
   { k: "cfcr", portal: "orcamento", sub: "cfcr", url: "/api/portais/orcamento/cfcr", itens(dados) {
     const out = [], mun = new Map(), unid = new Map();
     for (const t of dados) {
@@ -5893,6 +5896,7 @@ const CRITICIDADE_CLASSE = {
   "Baixo (>90 dias)": "pill-baixo",
   "A Contratar": "pill-neutro",
   "Sem data de vigência": "pill-neutro",
+  "Encerrado": "pill-neutro",
 };
 const ORDEM_CRITICIDADE = ["Vencido", "Crítico (≤30 dias)", "Alto (31–60 dias)", "Médio (61–90 dias)", "Baixo (>90 dias)", "A Contratar", "Sem data de vigência"];
 
@@ -9381,7 +9385,7 @@ function renderCabecalhoContratos(lista, resumo, unidade) {
 // Composição da carteira por situação. Só vencidos e a vencer recebem cor;
 // o restante fica neutro. Clicar num segmento com cor aciona o mesmo cartão
 // do resumo, que filtra o Gerencial.
-function renderSituacaoContratos(lista, resumo) {
+function renderSituacaoContratos(lista, resumo, qtdEncerrados = 0) {
   const alvo = document.getElementById("contratos-v2-situacao"); if (!alvo) return;
   const segs = [
     { k: "NaoVencidoVigente", l: "Vigentes", n: resumo.qtdVigentes, bg: "#9AA5A7", fg: "#111819" },
@@ -9392,9 +9396,10 @@ function renderSituacaoContratos(lista, resumo) {
   alvo.innerHTML = `<section class="nota-v2"><div class="k">Situação</div><div class="v"><h3>Situação dos ${resumo.qtdContratos.toLocaleString("pt-BR")} contratos</h3>${mosaicoGeo({
     itens: segs.map((x) => ({ k: x.k, rot: x.l, n: x.n, qtd: x.n, cor: { NaoVencidoVigente: "#A9B6B8", "A Vencer": "var(--mostarda)", Vencido: "var(--terracota)", AContratar: "#8E9B9D" }[x.k], estado: { NaoVencidoVigente: "cheio", "A Vencer": "anel", Vencido: "riscado", AContratar: "vazio" }[x.k], attrs: ` data-v2-acao="situacao-contratos" data-k="${escapeAttr(x.k)}"` })),
     tipo: "losango", cols: 17, cel: 26, unidade: "contratos", aria: `Mosaico de ${resumo.qtdContratos} losangos, um por contrato, agrupados por situação`
-  })}</div></section>`;
+  })}${qtdEncerrados ? `<p class="item-sub-v2" style="margin-top:12px">${qtdEncerrados.toLocaleString("pt-BR")} ${qtdEncerrados === 1 ? "contrato encerrado não entra" : "contratos encerrados não entram"} nesta conta. <button type="button" class="dash-toggle-btn" data-ver-encerrados>Ver encerrados</button></p>` : ""}</div></section>`;
 }
 document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-ver-encerrados]")) { window.__menuContratos?.abrir("encerrados"); return; }
   const b = e.target.closest("[data-v2-acao='situacao-contratos']"); if (!b) return;
   const alvoStatus = { NaoVencidoVigente: "Vigente", AContratar: "A Contratar" }[b.dataset.k];
   if (alvoStatus) {
@@ -9752,6 +9757,43 @@ function montarMenuContratos(painel, getContext) {
       + `<p class="item-sub-v2">Clique numa célula para ver os contratos daquela categoria e situação, ou no nome da categoria para ver todos.</p><div data-v2c-lista>${sel ? tabela(lstCel, tituloCel) : ""}</div>`;
   }
 
+  // ---- Situação: encerrados. Lista à parte: não entra em número, gráfico nem
+  // filtro do resto do painel.
+  const MOTIVO_ENC = { aba_encerrados: "Aba de encerrados", saiu_da_planilha: "Apagado da planilha" };
+  const anoFim = (c) => (c.dataFim ? String(c.dataFim).slice(0, 4) : "Sem data");
+  const encerrados = () => getContext().encerrados || [];
+  function linhasEncerrados() {
+    const termo = normalizarBusca((ST.encTermo || "").trim());
+    const achados = encerrados().filter((c) => (!ST.encAno || anoFim(c) === ST.encAno) && (!ST.encMotivo || c.encerradoMotivo === ST.encMotivo) && (!termo || casaBusca(indiceBuscaContrato(c), termo)));
+    if (!achados.length) return `<p class="item-sub-v2">Nenhum contrato encerrado com esses filtros.</p>`;
+    const nomes = (c, papel) => gest(c, papel).join(", ") || "Não informado";
+    return `<p class="item-sub-v2" aria-live="polite">${N(achados.length)} ${achados.length === 1 ? "contrato encerrado" : "contratos encerrados"}, ${moedaC(soma(achados.map((c) => c.valorGlobalAtual || 0)))} em valor global. Clique numa linha para ver os detalhes.</p>
+      <div class="tabela-rolavel enc-rolagem"><table class="dash-tabela"><thead><tr><th>Nº CONTRATO</th><th>EMPRESA</th><th>OBJETO</th><th>TÉRMINO</th><th class="num">VALOR</th><th>COMO ENCERROU</th></tr></thead><tbody>${achados.map((c) => `
+        <tr data-v2c="enc" data-k="${escapeAttr(c.id)}" tabindex="0" aria-expanded="${ST.encAberto === c.id}" style="cursor:pointer"><td>${escapeHTML(c.numeroContrato)}</td><td>${escapeHTML(c.empresa)}</td><td style="min-width:220px">${escapeHTML((c.objeto || "Não informado").slice(0, 110))}${(c.objeto || "").length > 110 ? "…" : ""}</td><td>${c.dataFim ? formatarDataBR(c.dataFim) : "Sem data"}</td><td class="num">${c.valorGlobalAtual ? "R$ " + escapeHTML(formatarMoedaCompacta(c.valorGlobalAtual)) : "Sem valor"}</td><td>${escapeHTML(MOTIVO_ENC[c.encerradoMotivo] || "Encerrado")}</td></tr>${ST.encAberto === c.id ? `
+        <tr><td colspan="6" style="white-space:normal"><dl class="enc-detalhe"><dt>Objeto</dt><dd>${escapeHTML(c.objeto || "Não informado")}</dd><dt>Vigência</dt><dd>${c.dataInicio ? formatarDataBR(c.dataInicio) : "sem início"} a ${c.dataFim ? formatarDataBR(c.dataFim) : "sem término"}</dd><dt>Valor global</dt><dd>${c.valorGlobalAtual ? escapeHTML(formatarMoedaBR(c.valorGlobalAtual)) : "Não informado"}</dd><dt>Setor</dt><dd>${escapeHTML(setorDemandanteExibicao(c) || "Não informado")}</dd><dt>Gestor</dt><dd>${escapeHTML(nomes(c, "Gestor"))}</dd><dt>Fiscal</dt><dd>${escapeHTML(nomes(c, "Fiscal"))}</dd><dt>CNPJ ou CPF</dt><dd>${escapeHTML(c.cnpjCpf || "Não informado")}</dd><dt>Processo</dt><dd>${escapeHTML(c.processo || "Não informado")}</dd><dt>Aditivos</dt><dd>${N(c.qtdAditivos || 0)}</dd>${c.observacaoGestao ? `<dt>Observação</dt><dd>${escapeHTML(c.observacaoGestao)}</dd>` : ""}</dl></td></tr>` : ""}`).join("")}</tbody></table></div>`;
+  }
+  function itemEncerrados() {
+    const todos = encerrados();
+    if (!todos.length) return `<p class="item-sub-v2">Nenhum contrato encerrado nesta unidade.</p>`;
+    const anos = [...new Set(todos.map(anoFim))].sort((a, b) => b.localeCompare(a));
+    return `<div class="dash-filtros" style="margin-bottom:10px">
+        <div class="dash-filtro"><label for="enc-busca">BUSCAR</label><input type="text" id="enc-busca" placeholder="Número, empresa, objeto, gestor" value="${escapeAttr(ST.encTermo || "")}"></div>
+        <div class="dash-filtro"><label for="enc-ano">ANO DO TÉRMINO</label><select id="enc-ano"><option value="">Todos</option>${anos.map((a) => `<option${a === ST.encAno ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+        <div class="dash-filtro"><label for="enc-motivo">COMO ENCERROU</label><select id="enc-motivo"><option value="">Todos</option>${Object.entries(MOTIVO_ENC).map(([k, l]) => `<option value="${k}"${k === ST.encMotivo ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+      </div><div data-enc-lista>${linhasEncerrados()}</div>`;
+  }
+  function ligarEncerrados(corpo) {
+    const alvo = corpo.querySelector("[data-enc-lista]"); if (!alvo) return;
+    const refaz = () => { ST.encAberto = null; alvo.innerHTML = linhasEncerrados(); };
+    corpo.querySelector("#enc-busca").addEventListener("input", (e) => { ST.encTermo = e.target.value; refaz();
+      const linhas = alvo.querySelectorAll("[data-v2c='enc']"); // sobrou um só: já mostra os detalhes
+      if (e.target.value.trim() && linhas.length === 1) { ST.encAberto = linhas[0].dataset.k; alvo.innerHTML = linhasEncerrados(); }
+    });
+    corpo.querySelector("#enc-ano").addEventListener("change", (e) => { ST.encAno = e.target.value; refaz(); });
+    corpo.querySelector("#enc-motivo").addEventListener("change", (e) => { ST.encMotivo = e.target.value; refaz(); });
+    alvo.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-v2c='enc']")) { e.preventDefault(); e.target.click(); } });
+  }
+
   const raizMenu = menuPorTipo(painel, {
     titulo: "Informações deste painel, por tipo",
     subtitulo: "Cada tipo reúne as visões que respondem àquela pergunta. As visões completas mantêm o nome de sempre na etiqueta.",
@@ -9777,6 +9819,7 @@ function montarMenuContratos(painel, getContext) {
       ] },
       { tipo: "Situação", itens: [
         { id: "matriz", titulo: "Situação dos contratos em cada categoria", render: itemMatriz, depois: (c) => ligarTabela(c, ultimaLista.mes) },
+        { id: "encerrados", titulo: "Contratos encerrados", sub: "Os que estão na aba de encerrados ou foram apagados da planilha. Não entram nos números do painel.", render: itemEncerrados, depois: ligarEncerrados },
         { id: "atualizados", titulo: "Contratos atualizados recentemente", etiqueta: "Histórico", legado: "atualizados" },
       ] },
     ],
@@ -9787,6 +9830,13 @@ function montarMenuContratos(painel, getContext) {
   raizMenu.raiz.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-v2c]"); if (!b) return;
     const a = b.dataset.v2c, k = b.dataset.k;
+    if (a === "enc") { // só a lista muda: mantém a busca digitada e a rolagem
+      ST.encAberto = ST.encAberto === k ? null : k;
+      const alvo = b.closest("[data-enc-lista]"), topo = alvo.querySelector(".tabela-rolavel").scrollTop;
+      alvo.innerHTML = linhasEncerrados(); alvo.querySelector(".tabela-rolavel").scrollTop = topo;
+      alvo.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (a === "mes") ST.mes = ST.mes === k ? null : k;
     else if (a === "cat") ST.cat = ST.cat === k ? null : k;
     else if (a === "pessoa") ST.pes = ST.pes && ST.pes.nome === k && ST.pes.papel === ST.pesPapel ? null : { nome: k, papel: ST.pesPapel };
@@ -9807,7 +9857,7 @@ function montarMenuContratos(painel, getContext) {
   return {
     ...raizMenu,
     // Base nova (outra unidade gestora ou DIRPIN): zera os filtros locais.
-    novaBase() { ST.mes = null; ST.cat = null; ST.pes = null; ST.dirpin = null; ST.cel = null; ST.valorTodas = false; ST.mxTodas = false; raizMenu.fechar(); },
+    novaBase() { ST.mes = null; ST.cat = null; ST.pes = null; ST.dirpin = null; ST.cel = null; ST.valorTodas = false; ST.mxTodas = false; ST.encTermo = ""; ST.encAno = ""; ST.encMotivo = ""; ST.encAberto = null; raizMenu.fechar(); },
   };
 }
 
@@ -9852,7 +9902,7 @@ function renderResumoRapido(lista, resumo) {
     return `
       <div class="kpi-row">
         <div class="kpi-card kpi-clicavel" data-resumo-ir="gerencial-todos" title="Clique pra ver a lista completa" style="cursor:pointer">
-          <div class="kpi-cabeca">${kpiIcone("competencia_normas")}<div class="kpi-label">Qtd Contratos <span class="kpi-info" title="Todos os contratos cadastrados no sistema, em qualquer situação de vigência — inclusive os já vencidos.">${iconeInline("informacao", 11, -1)}</span></div></div>
+          <div class="kpi-cabeca">${kpiIcone("competencia_normas")}<div class="kpi-label">Qtd Contratos <span class="kpi-info" title="Todos os contratos cadastrados no sistema, em qualquer situação de vigência — inclusive os já vencidos. Os encerrados ficam fora da conta.">${iconeInline("informacao", 11, -1)}</span></div></div>
           <div class="kpi-value">${resumo.qtdContratos.toLocaleString("pt-BR")}</div>
         </div>
         <div class="kpi-card kpi-clicavel" data-resumo-status="NaoVencido" title="Clique pra ver quais são" style="--kpi-cor:var(--crit-baixo);cursor:pointer">
@@ -9999,7 +10049,7 @@ function renderAlertaVencimentoContratos(lista, porId, decisoesRenovacao = new M
 
   const vencidos = lista.filter((c) => c.statusVigencia === "Vencido" && !ehJaRenovado(c));
   const aVencer = lista.filter((c) => c.statusVigencia === "A Vencer" && !ehJaRenovado(c));
-  const jaRenovados = lista.filter((c) => (c.statusVigencia === "Vencido" || c.statusVigencia === "A Vencer") && ehJaRenovado(c));
+  const jaRenovados = lista.filter((c) => (c.renovadoSemNovaData || c.statusVigencia === "Vencido" || c.statusVigencia === "A Vencer") && ehJaRenovado(c));
   const total = vencidos.length + aVencer.length;
   if (!total && !jaRenovados.length) { alvo.innerHTML = ""; return; }
 
@@ -15626,7 +15676,7 @@ function abrirRelatorioImprimivel(titulo, corpoHTML, opcoes = {}) {
      posso usar pra responder as coisas mais comuns da área". Tag como
      etiqueta separada (não "Leitura gerencial:" em frase) pra não cair na
      regra dela de nada de dois-pontos dramatizando. */
-  .rel-leitura { background: #F4F3EE; border-left: 3px solid #2B5CA8; border-radius: 4px; padding: 8px 12px; margin: 8px 0; }
+  .rel-leitura { background: #F4F3EE; border-radius: 4px; padding: 8px 12px; margin: 8px 0; }
   .rel-leitura-tag { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #2B5CA8; margin-bottom: 3px; }
   .rel-leitura p { margin: 0; }
   .no-print { }
@@ -17415,7 +17465,7 @@ function formatarValorImportacao(campo, v) {
 const ROTULO_TIPO_ATUALIZACAO = { geral: "Planilha geral (DEPAF)", depin: "Planilha da DEPIN", frota: "Planilha de frota" };
 
 function htmlRegistroMudanca(x) {
-  return `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.aba ? ` · ${escapeHTML(x.aba)}` : ""}${x.novo ? ` · <span style="color:var(--oliva)">novo</span>` : ""}${
+  return `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.aba ? ` · ${escapeHTML(x.aba)}` : ""}${x.novo ? ` · <span style="color:var(--oliva)">${x.encerramento === "historico" ? "encerrado antigo" : "novo"}</span>` : ""}${
     (x.mudancas || []).map((m) => `<span class="imp-campo">${escapeHTML(m.campo)}: ${escapeHTML(formatarValorImportacao(m.campo, m.antes))} para ${escapeHTML(formatarValorImportacao(m.campo, m.depois))}</span>`).join("")}${
     (x.avisos || []).map((a) => `<span class="imp-campo" style="color:var(--mostarda)">atenção, ${escapeHTML(a)}</span>`).join("")}</div>`;
 }
@@ -17440,6 +17490,7 @@ function abrirHistoricoAtualizacoes({ base, titulo, aoDesfazer }) {
     if (r.lidos !== undefined) p.push(`${r.lidos} lido(s)`);
     if (r.novos) p.push(`${r.novos} novo(s)`);
     if (r.alterados) p.push(`${r.alterados} com alteração`);
+    if (r.paraEncerrados) p.push(`${r.paraEncerrados} para Encerrados`);
     return p.join(", ") || "sem alterações";
   };
 
@@ -17452,7 +17503,7 @@ function abrirHistoricoAtualizacoes({ base, titulo, aoDesfazer }) {
       q("#hist-lista").innerHTML = itens.map((it) => `
         <details class="imp-detalhe" data-id="${escapeAttr(it.id)}" data-tipo="${escapeAttr(it.tipo)}"${busca ? " open" : ""}>
           <summary>${dataHora(it.criadoEm)} · ${escapeHTML(ROTULO_TIPO_ATUALIZACAO[it.tipo] || it.tipo)} · ${escapeHTML(it.usuarioEmail || "sem identificação")} · ${escapeHTML(textoResumo(it.resumo || {}))}${it.desfeitaEm ? ` · <span style="color:var(--terracota)">DESFEITA em ${dataHora(it.desfeitaEm)}</span>` : ""}${it.observacao ? " · com anotação" : ""}</summary>
-          <div class="imp-lista" data-corpo>${it.encontrados ? `<div class="imp-bloco aviso"><h4>Onde apareceu a sua busca</h4></div>${it.encontrados.registros.map(htmlRegistroMudanca).join("")}${it.encontrados.saiuDaPlanilha.map((s) => `<div class="imp-item"><b>${escapeHTML(s.numero)}</b> · ${escapeHTML(s.empresa)}<span class="imp-campo">saiu da planilha nesta atualização, mantido no sistema</span></div>`).join("")}` : ""}<p class="dash-chart-hint" data-carregando>${busca ? "" : "Abra para ver o que mudou."}</p></div>
+          <div class="imp-lista" data-corpo>${it.encontrados ? `<div class="imp-bloco aviso"><h4>Onde apareceu a sua busca</h4></div>${it.encontrados.registros.map(htmlRegistroMudanca).join("")}${it.encontrados.saiuDaPlanilha.map((s) => `<div class="imp-item"><b>${escapeHTML(s.numero)}</b> · ${escapeHTML(s.empresa)}<span class="imp-campo">saiu da planilha nesta atualização</span></div>`).join("")}` : ""}<p class="dash-chart-hint" data-carregando>${busca ? "" : "Abra para ver o que mudou."}</p></div>
         </details>`).join("");
     } catch (erro) {
       q("#hist-lista").innerHTML = `<div class="imp-bloco bloqueio"><h4>Não foi possível carregar</h4><ul><li>${escapeHTML(erro.message)}</li></ul></div>`;
@@ -17472,7 +17523,7 @@ function abrirHistoricoAtualizacoes({ base, titulo, aoDesfazer }) {
       corpo.innerHTML = `${ja.replace(/<p class="dash-chart-hint"[^>]*>.*?<\/p>/, "")}
         <p class="dash-chart-hint">Arquivo ${escapeHTML(d.nomeArquivo)}</p>
         ${regs.length ? `<div class="imp-bloco aviso"><h4>O que mudou (${regs.length})</h4></div>${regs.map(htmlRegistroMudanca).join("")}` : `<div class="imp-bloco aviso"><h4>Nenhuma alteração nesta atualização</h4></div>`}
-        ${saiu.length ? `<div class="imp-bloco aviso"><h4>Saíram da planilha, mantidos no sistema (${saiu.length})</h4></div>${saiu.map((s) => `<div class="imp-item"><b>${escapeHTML(s.numero)}</b>${s.empresa ? ` · ${escapeHTML(s.empresa)}` : ""}</div>`).join("")}` : ""}
+        ${saiu.length ? `<div class="imp-bloco aviso"><h4>Saíram da planilha (${saiu.length})</h4></div>${saiu.map((s) => `<div class="imp-item"><b>${escapeHTML(s.numero)}</b>${s.empresa ? ` · ${escapeHTML(s.empresa)}` : ""}</div>`).join("")}` : ""}
         ${rev.length ? `<div class="imp-bloco aviso"><h4>Ficaram para revisão manual (${rev.length})</h4></div>${rev.map((x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b> · ${escapeHTML(x.empresa)}<span class="imp-campo">${escapeHTML(x.campo)}: planilha ${escapeHTML(formatarValorImportacao(x.campo, x.planilhaAntes))} para ${escapeHTML(formatarValorImportacao(x.campo, x.planilhaAgora))}; no sistema ${escapeHTML(formatarValorImportacao(x.campo, x.banco))}</span></div>`).join("")}` : ""}
         ${avisos.length ? `<div class="imp-bloco aviso"><h4>Avisos da época</h4><ul>${avisos.map((a) => `<li>${escapeHTML(a)}</li>`).join("")}</ul></div>` : ""}
         <div style="margin-top:10px"><label class="dash-chart-hint" style="display:block;margin-bottom:4px">Anotação</label>
@@ -17510,13 +17561,17 @@ function abrirAtualizacaoPlanilhasContratos(portalSlug, aoConcluir, aoMudarRobo)
     robo: true, aoMudarRobo,
     base: `/api/portais/${encodeURIComponent(portalSlug)}/contratos/importacao`,
     titulo: "Atualizar planilhas de contratos",
-    intro: "Escolha a planilha, envie o arquivo e confira o que vai mudar antes de gravar. Contrato que sumiu da planilha continua no sistema como histórico. Nada é apagado.",
+    intro: "Escolha a planilha, envie o arquivo e confira o que vai mudar antes de gravar. Contrato que está na aba de encerrados ou foi apagado da planilha passa para Encerrados. Nada é apagado do sistema.",
     tipos: [
       { chave: "geral", rotulo: "PLANILHA GERAL (DEPAF)", dica: "CONTRATOS - Informações Gerais" },
       { chave: "depin", rotulo: "PLANILHA DA DEPIN", dica: "Contratos DEPIN, com as 6 abas" },
     ],
-    chips: [["lidos", "Contratos lidos"], ["novos", "Novos"], ["alterados", "Com alteração"], ["semAlteracao", "Sem alteração"], ["saiuDaPlanilha", "Fora da planilha"], ["revisaoManual", "Revisão manual"]],
-    rotulos: { novos: "Contratos novos", alterados: "Contratos com alteração", suspeitos: "Dados suspeitos", revisao: "Revisão manual: a planilha mudou, mas o banco tem ajuste feito à mão e não foi alterado", fora: "Fora da planilha, mantidos no sistema como histórico", ignoradas: "Linhas ignoradas" },
+    chips: [["lidos", "Contratos lidos"], ["novos", "Novos"], ["alterados", "Com alteração"], ["semAlteracao", "Sem alteração"], ["paraEncerrados", "Vão para Encerrados"], ["encerradosHistorico", "Encerrados antigos que entram"], ["revisaoManual", "Revisão manual"]],
+    rotulos: { novos: "Contratos novos", alterados: "Contratos com alteração", suspeitos: "Dados suspeitos", revisao: "Revisão manual: a planilha mudou, mas o banco tem ajuste feito à mão e não foi alterado", moveram: "Vão para Encerrados, porque estão na aba de encerrados", fora: "Vão para Encerrados, porque foram apagados da planilha", historico: "Encerrados antigos que entram só na lista de encerrados", ignoradas: "Linhas ignoradas" },
+    mensagemOk: (res) => {
+      const n = res.resumo || {};
+      return `Planilha atualizada: ${n.novos ?? res.criados} contrato(s) novo(s), ${n.alterados ?? res.atualizados} alterado(s)${n.paraEncerrados ? `, ${n.paraEncerrados} para Encerrados` : ""}.`;
+    },
     aoConcluir,
   });
 }
@@ -17568,7 +17623,7 @@ function abrirAtualizacaoPlanilhas(cfg) {
     const r = doRobo.find((x) => x.tipo === tipo);
     if (!r) { q("#imp-robo").innerHTML = ""; return; }
     const s = r.resumo || {};
-    const partes = [s.novos && `${s.novos} novo(s)`, s.alterados && `${s.alterados} com alteração`, s.revisaoManual && `${s.revisaoManual} para revisão manual`].filter(Boolean);
+    const partes = [s.novos && `${s.novos} novo(s)`, s.alterados && `${s.alterados} com alteração`, s.paraEncerrados && `${s.paraEncerrados} para Encerrados`, s.encerradosHistorico && `${s.encerradosHistorico} encerrado(s) antigo(s) para a lista`, s.revisaoManual && `${s.revisaoManual} para revisão manual`].filter(Boolean);
     const oQue = s.bloqueios ? "A planilha tem um problema e não pode ser gravada assim. Abra para ver qual é." : `${partes.join(", ") || "Há mudanças"}.${s.aConfirmar ? " Alguns pontos precisam da sua confirmação." : ""}`;
     q("#imp-robo").innerHTML = `<div class="imp-bloco confirmar"><h4>O robô encontrou uma versão nova</h4>
       <p style="margin:0 0 8px">Planilha de ${new Date(r.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. ${escapeHTML(oQue)}</p>
@@ -17621,8 +17676,10 @@ function abrirAtualizacaoPlanilhas(cfg) {
     const p = previa;
     const r = p.resumo || {};
     const chips = cfg.chips.filter(([k]) => r[k] !== undefined).map(([k, rot]) => `<div class="imp-num"><b>${r[k]}</b><span>${rot}</span></div>`).join("");
-    const novos = p.registros.filter((x) => x.novo);
-    const alterados = p.registros.filter((x) => !x.novo && x.mudancas.length);
+    const novos = p.registros.filter((x) => x.novo && x.encerramento !== "historico");
+    const historico = p.registros.filter((x) => x.encerramento === "historico");
+    const moveram = p.registros.filter((x) => x.encerramento === "moveu");
+    const alterados = p.registros.filter((x) => !x.novo && x.encerramento !== "moveu" && x.mudancas.length);
     const suspeitos = p.registros.filter((x) => x.avisos.length && !x.novo && !x.mudancas.length);
     const itemContrato = (x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.aba ? ` · ${escapeHTML(x.aba)}` : ""}${
       x.mudancas.map((m) => `<span class="imp-campo">${escapeHTML(m.campo)}: ${escapeHTML(formatarValorImportacao(m.campo, m.antes))} para ${escapeHTML(formatarValorImportacao(m.campo, m.depois))}</span>`).join("")}${
@@ -17639,10 +17696,12 @@ function abrirAtualizacaoPlanilhas(cfg) {
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.suspeitos, suspeitos.length, suspeitos.map(itemContrato).join(""), true)}
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.revisao, (p.revisaoManual || []).length,
         (p.revisaoManual || []).map((x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b> · ${escapeHTML(x.empresa)}<span class="imp-campo">${escapeHTML(x.campo)}: planilha ${escapeHTML(formatarValorImportacao(x.campo, x.planilhaAntes))} para ${escapeHTML(formatarValorImportacao(x.campo, x.planilhaAgora))}; no sistema ${escapeHTML(formatarValorImportacao(x.campo, x.banco))}</span></div>`).join(""), true)}
+      ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.moveram, moveram.length, moveram.map(itemContrato).join(""), true)}
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.fora, p.saiuDaPlanilha.length,
-        p.saiuDaPlanilha.map((x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.dataFim ? `<span class="imp-campo">vigência até ${escapeHTML(formatarValorImportacao("data", x.dataFim))}</span>` : ""}</div>`).join(""))}
+        p.saiuDaPlanilha.map((x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.dataFim ? `<span class="imp-campo">vigência até ${escapeHTML(formatarValorImportacao("data", x.dataFim))}</span>` : ""}</div>`).join(""), true)}
+      ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.historico, historico.length, historico.map(itemContrato).join(""))}
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.ignoradas, (p.ignoradas || []).length, (p.ignoradas || []).map((x) => `<div class="imp-item">${escapeHTML(x)}</div>`).join(""))}
-      ${!t.bloqueios.length && !novos.length && !alterados.length && !(p.revisaoManual || []).length ? `<div class="imp-bloco aviso"><h4>Nada a atualizar</h4><ul><li>A planilha está igual ao que já está no sistema.</li></ul></div>` : ""}`;
+      ${!t.bloqueios.length && !novos.length && !alterados.length && !moveram.length && !historico.length && !p.saiuDaPlanilha.length && !(p.revisaoManual || []).length ? `<div class="imp-bloco aviso"><h4>Nada a atualizar</h4><ul><li>A planilha está igual ao que já está no sistema.</li></ul></div>` : ""}`;
     q("#imp-confirmar")?.addEventListener("change", atualizarBotaoGravar);
     atualizarBotaoGravar();
   }
@@ -17725,11 +17784,13 @@ async function carregarContratosPortal(portalSlug) {
   painel.innerHTML = `<p class="tela-intro">Carregando contratos...</p>`;
   window.__menuContratos = null; // a busca só pode usar o menu da carga atual
 
-  let resumo, lista;
+  let resumo, lista, encerrados;
   try {
-    [resumo, lista] = await Promise.all([
+    [resumo, lista, encerrados] = await Promise.all([
       apiFetch(`/api/portais/${portalSlug}/contratos/resumo`),
       apiFetch(`/api/portais/${portalSlug}/contratos`),
+      // Lista auxiliar: se falhar, o painel abre do mesmo jeito.
+      apiFetch(`/api/portais/${portalSlug}/contratos/encerrados`).then((l) => (Array.isArray(l) ? l : [])).catch(() => []),
     ]);
   } catch (erro) {
     painel.innerHTML = `<p class="tela-intro">Não consegui carregar os contratos: ${escapeHTML(erro.message)}</p>`;
@@ -17920,9 +17981,10 @@ async function carregarContratosPortal(portalSlug) {
   // o clique neles é ligado uma vez só, mais abaixo) em cima da lista que
   // deve aparecer agora (tudo, ou só a unidade escolhida). Chamada na
   // carga inicial E toda vez que o seletor de unidade muda.
-  function montarAbas(listaExibida, resumoExibido, unidadeGestoraAtiva) {
+  function montarAbas(listaExibida, resumoExibido, unidadeGestoraAtiva, encerradosExibidos = encerrados) {
+    encerradosAtuais = encerradosExibidos;
     renderCabecalhoContratos(listaExibida, resumoExibido, unidadeGestoraAtiva);
-    renderSituacaoContratos(listaExibida, resumoExibido);
+    renderSituacaoContratos(listaExibida, resumoExibido, encerradosExibidos.length);
     renderAlertaVencimentoContratos(listaExibida, new Map(listaExibida.map((c) => [c.id, c])), decisoesRenovacao);
 
     // Pedido direto: "não faz muito sentido... ter Setor Demandante como
@@ -17981,7 +18043,8 @@ async function carregarContratosPortal(portalSlug) {
   });
 
   let baseAtualContratos = lista;
-  menuContratos = montarMenuContratos(painel, () => ({ lista: baseAtualContratos }));
+  let encerradosAtuais = encerrados;
+  menuContratos = montarMenuContratos(painel, () => ({ lista: baseAtualContratos, encerrados: encerradosAtuais }));
   window.__menuContratos = menuContratos;
   montarAbas(lista, resumo);
 
@@ -18013,11 +18076,9 @@ async function carregarContratosPortal(portalSlug) {
   // filtros em dois lugares.
   function aplicarFiltrosTopoContratos() {
     const valor = seletorUnidadeGestora?.querySelector(".unidade-gestora-btn.active")?.dataset.unidade || "";
-    let listaExibida = valor ? lista.filter((c) => pertenceUnidade(c, valor)) : lista;
-    if (valor === "DEPIN" && filtroDirpinTopo) {
-      listaExibida = listaExibida.filter((c) => dirpinsDoContrato(c).includes(filtroDirpinTopo));
-    }
-    montarAbas(listaExibida, calcularResumo(listaExibida), valor);
+    const recortar = (l) => l.filter((c) => (!valor || pertenceUnidade(c, valor)) && (valor !== "DEPIN" || !filtroDirpinTopo || dirpinsDoContrato(c).includes(filtroDirpinTopo)));
+    const listaExibida = recortar(lista);
+    montarAbas(listaExibida, calcularResumo(listaExibida), valor, recortar(encerrados));
   }
   if (seletorUnidadeGestora) {
     seletorUnidadeGestora.querySelectorAll(".unidade-gestora-btn").forEach((btn) => {
