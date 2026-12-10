@@ -17566,7 +17566,7 @@ function abrirAtualizacaoPlanilhasContratos(portalSlug, aoConcluir, aoMudarRobo)
       { chave: "geral", rotulo: "PLANILHA GERAL (DEPAF)", dica: "CONTRATOS - Informações Gerais" },
       { chave: "depin", rotulo: "PLANILHA DA DEPIN", dica: "Contratos DEPIN, com as 6 abas" },
     ],
-    chips: [["lidos", "Contratos lidos"], ["novos", "Novos"], ["alterados", "Com alteração"], ["semAlteracao", "Sem alteração"], ["paraEncerrados", "Vão para Encerrados"], ["encerradosHistorico", "Encerrados antigos que entram"], ["revisaoManual", "Revisão manual"]],
+    chips: [["lidos", "Contratos lidos"], ["novos", "Novos"], ["alterados", "Com alteração"], ["semAlteracao", "Sem alteração"], ["paraEncerrados", "Vão para Encerrados"], ["encerradosHistorico", "Encerrados antigos que entram"], ["rascunhosComNumero", "Rascunhos repetidos que saem"], ["revisaoManual", "Revisão manual"]],
     rotulos: { novos: "Contratos novos", alterados: "Contratos com alteração", suspeitos: "Dados suspeitos", revisao: "Revisão manual: a planilha mudou, mas o banco tem ajuste feito à mão e não foi alterado", moveram: "Vão para Encerrados, porque estão na aba de encerrados", fora: "Vão para Encerrados, porque foram apagados da planilha", historico: "Encerrados antigos que entram só na lista de encerrados", ignoradas: "Linhas ignoradas" },
     mensagemOk: (res) => {
       const n = res.resumo || {};
@@ -17623,7 +17623,7 @@ function abrirAtualizacaoPlanilhas(cfg) {
     const r = doRobo.find((x) => x.tipo === tipo);
     if (!r) { q("#imp-robo").innerHTML = ""; return; }
     const s = r.resumo || {};
-    const partes = [s.novos && `${s.novos} novo(s)`, s.alterados && `${s.alterados} com alteração`, s.paraEncerrados && `${s.paraEncerrados} para Encerrados`, s.encerradosHistorico && `${s.encerradosHistorico} encerrado(s) antigo(s) para a lista`, s.revisaoManual && `${s.revisaoManual} para revisão manual`].filter(Boolean);
+    const partes = [s.novos && `${s.novos} novo(s)`, s.alterados && `${s.alterados} com alteração`, s.paraEncerrados && `${s.paraEncerrados} para Encerrados`, s.encerradosHistorico && `${s.encerradosHistorico} encerrado(s) antigo(s) para a lista`, s.rascunhosComNumero && `${s.rascunhosComNumero} rascunho(s) repetido(s) que saem da conta`, s.revisaoManual && `${s.revisaoManual} para revisão manual`].filter(Boolean);
     const oQue = s.bloqueios ? "A planilha tem um problema e não pode ser gravada assim. Abra para ver qual é." : `${partes.join(", ") || "Há mudanças"}.${s.aConfirmar ? " Alguns pontos precisam da sua confirmação." : ""}`;
     q("#imp-robo").innerHTML = `<div class="imp-bloco confirmar"><h4>O robô encontrou uma versão nova</h4>
       <p style="margin:0 0 8px">Planilha de ${new Date(r.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. ${escapeHTML(oQue)}</p>
@@ -17701,7 +17701,7 @@ function abrirAtualizacaoPlanilhas(cfg) {
         p.saiuDaPlanilha.map((x) => `<div class="imp-item"><b>${escapeHTML(x.numero)}</b>${x.empresa ? ` · ${escapeHTML(x.empresa)}` : ""}${x.dataFim ? `<span class="imp-campo">vigência até ${escapeHTML(formatarValorImportacao("data", x.dataFim))}</span>` : ""}</div>`).join(""), true)}
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.historico, historico.length, historico.map(itemContrato).join(""))}
       ${t.bloqueios.length ? "" : detalhe(cfg.rotulos.ignoradas, (p.ignoradas || []).length, (p.ignoradas || []).map((x) => `<div class="imp-item">${escapeHTML(x)}</div>`).join(""))}
-      ${!t.bloqueios.length && !novos.length && !alterados.length && !moveram.length && !historico.length && !p.saiuDaPlanilha.length && !(p.revisaoManual || []).length ? `<div class="imp-bloco aviso"><h4>Nada a atualizar</h4><ul><li>A planilha está igual ao que já está no sistema.</li></ul></div>` : ""}`;
+      ${!t.bloqueios.length && !novos.length && !alterados.length && !moveram.length && !historico.length && !r.rascunhosComNumero && !p.saiuDaPlanilha.length && !(p.revisaoManual || []).length ? `<div class="imp-bloco aviso"><h4>Nada a atualizar</h4><ul><li>A planilha está igual ao que já está no sistema.</li></ul></div>` : ""}`;
     q("#imp-confirmar")?.addEventListener("change", atualizarBotaoGravar);
     atualizarBotaoGravar();
   }
