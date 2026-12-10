@@ -17505,8 +17505,9 @@ function abrirHistoricoAtualizacoes({ base, titulo, aoDesfazer }) {
   carregar().then(() => fundo.querySelectorAll("details.imp-detalhe[open]").forEach(abrirDetalhe));
 }
 
-function abrirAtualizacaoPlanilhasContratos(portalSlug, aoConcluir) {
+function abrirAtualizacaoPlanilhasContratos(portalSlug, aoConcluir, aoMudarRobo) {
   abrirAtualizacaoPlanilhas({
+    robo: true, aoMudarRobo,
     base: `/api/portais/${encodeURIComponent(portalSlug)}/contratos/importacao`,
     titulo: "Atualizar planilhas de contratos",
     intro: "Escolha a planilha, envie o arquivo e confira o que vai mudar antes de gravar. Contrato que sumiu da planilha continua no sistema como histórico. Nada é apagado.",
@@ -17529,6 +17530,8 @@ function abrirAtualizacaoPlanilhas(cfg) {
   let arquivo = null;
   let ocupado = false;
   let status = {};
+  let doRobo = [];      // versões que o robô trouxe e esperam conferência
+  let roboAtivo = null; // a que está sendo conferida agora (em vez de arquivo enviado)
 
   const fundo = document.createElement("div");
   fundo.className = "modal-fundo";
@@ -17537,6 +17540,7 @@ function abrirAtualizacaoPlanilhas(cfg) {
       <h3>${escapeHTML(cfg.titulo)}</h3>
       <p>${escapeHTML(cfg.intro)}</p>
       <div class="imp-abas" id="imp-abas"></div>
+      <div id="imp-robo"></div>
       <div class="imp-envio">
         <input type="file" id="imp-arquivo" accept=".xlsx" aria-label="Arquivo da planilha (.xlsx)">
         <button type="button" class="dash-toggle-btn" id="imp-conferir" disabled>CONFERIR PLANILHA</button>
@@ -17557,6 +17561,44 @@ function abrirAtualizacaoPlanilhas(cfg) {
       const quando = s ? `Última atualização ${new Date(s.em).toLocaleString("pt-BR")}${s.por ? " por " + escapeHTML(s.por) : ""}` : "Ainda não atualizada por aqui";
       return `<button type="button" class="imp-aba${t.chave === tipo ? " active" : ""}" data-tipo="${t.chave}">${t.rotulo}<small>${escapeHTML(t.dica)}</small><small>${quando}</small></button>`;
     }).join("");
+  }
+
+  // Aviso da versão trazida pelo robô, para a planilha (aba) escolhida.
+  function desenharRobo() {
+    const r = doRobo.find((x) => x.tipo === tipo);
+    if (!r) { q("#imp-robo").innerHTML = ""; return; }
+    const s = r.resumo || {};
+    const partes = [s.novos && `${s.novos} novo(s)`, s.alterados && `${s.alterados} com alteração`, s.revisaoManual && `${s.revisaoManual} para revisão manual`].filter(Boolean);
+    const oQue = s.bloqueios ? "A planilha tem um problema e não pode ser gravada assim. Abra para ver qual é." : `${partes.join(", ") || "Há mudanças"}.${s.aConfirmar ? " Alguns pontos precisam da sua confirmação." : ""}`;
+    q("#imp-robo").innerHTML = `<div class="imp-bloco confirmar"><h4>O robô encontrou uma versão nova</h4>
+      <p style="margin:0 0 8px">Planilha de ${new Date(r.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. ${escapeHTML(oQue)}</p>
+      <div class="imp-envio" style="margin:0"><button type="button" class="dash-toggle-btn" data-robo-conferir="${escapeAttr(r.id)}">CONFERIR ESTA VERSÃO</button><button type="button" class="btn-secundario" data-robo-descartar="${escapeAttr(r.id)}">DESCARTAR</button></div></div>`;
+  }
+  const carregarRobo = () => (cfg.robo ? apiFetch(`${base}/robo`).then((l) => { doRobo = Array.isArray(l) ? l : []; desenharRobo(); }).catch(() => {}) : null);
+
+  async function conferirRobo(id) {
+    ocupado = true; previa = null; arquivo = null; roboAtivo = id;
+    q("#imp-arquivo").value = ""; q("#imp-conferir").disabled = true; q("#imp-gravar").disabled = true;
+    q("#imp-resultado").innerHTML = htmlCarregando("Conferindo a versão do robô");
+    try {
+      previa = await apiFetch(`${base}/robo/${id}`);
+      desenharPrevia();
+    } catch (erro) {
+      roboAtivo = null;
+      q("#imp-resultado").innerHTML = lista("Não foi possível conferir", [erro.message], "bloqueio");
+    } finally { ocupado = false; atualizarBotaoGravar(); }
+  }
+
+  async function descartarRobo(id) {
+    const ok = await confirmarAcao({ titulo: "Descartar esta versão?", alvo: "Versão trazida pelo robô", texto: "Nada muda no portal nem na planilha original. O robô só traz outra quando a planilha mudar de novo.", rotuloConfirmar: "DESCARTAR" });
+    if (!ok) return;
+    try {
+      await apiFetch(`${base}/robo/${id}/descartar`, { method: "POST" });
+      if (roboAtivo === id) { roboAtivo = null; previa = null; q("#imp-resultado").innerHTML = ""; atualizarBotaoGravar(); }
+      toastOk("Versão descartada.");
+      await carregarRobo();
+      if (cfg.aoMudarRobo) cfg.aoMudarRobo();
+    } catch (erro) { toastErro(erro.message); }
   }
 
   function lista(titulo, itens, classe) {
@@ -17625,16 +17667,21 @@ function abrirAtualizacaoPlanilhas(cfg) {
   }
 
   async function gravar() {
-    if (!previa || !arquivo) return;
+    if (!previa || (!arquivo && !roboAtivo)) return;
     ocupado = true; q("#imp-gravar").disabled = true; q("#imp-conferir").disabled = true;
     const rotuloAnterior = q("#imp-gravar").textContent;
     q("#imp-gravar").textContent = "GRAVANDO...";
     try {
-      const fd = new FormData();
-      fd.append("hash", previa.hash);
-      fd.append("confirmar", q("#imp-confirmar")?.checked ? "true" : "false");
-      fd.append("planilha", arquivo);
-      const res = await apiFetch(`${base}/${tipo}/aplicar`, { method: "POST", body: fd });
+      let res;
+      if (roboAtivo) {
+        res = await apiFetch(`${base}/robo/${roboAtivo}/aplicar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: previa.hash, confirmar: Boolean(q("#imp-confirmar")?.checked) }) });
+      } else {
+        const fd = new FormData();
+        fd.append("hash", previa.hash);
+        fd.append("confirmar", q("#imp-confirmar")?.checked ? "true" : "false");
+        fd.append("planilha", arquivo);
+        res = await apiFetch(`${base}/${tipo}/aplicar`, { method: "POST", body: fd });
+      }
       toastOk(cfg.mensagemOk ? cfg.mensagemOk(res) : `Planilha atualizada: ${res.criados} contrato(s) novo(s), ${res.atualizados} alterado(s).`);
       encerrar();
       if (aoConcluir) aoConcluir();
@@ -17649,15 +17696,18 @@ function abrirAtualizacaoPlanilhas(cfg) {
 
   fundo.addEventListener("click", (ev) => {
     if (ev.target === fundo && !ocupado) encerrar();
+    const rc = ev.target.closest("[data-robo-conferir]"), rd = ev.target.closest("[data-robo-descartar]");
+    if (rc && !ocupado) { conferirRobo(rc.dataset.roboConferir); return; }
+    if (rd && !ocupado) { descartarRobo(rd.dataset.roboDescartar); return; }
     const aba = ev.target.closest("[data-tipo]");
     if (aba && !ocupado) {
-      tipo = aba.dataset.tipo; previa = null; arquivo = null;
+      tipo = aba.dataset.tipo; previa = null; arquivo = null; roboAtivo = null;
       q("#imp-arquivo").value = ""; q("#imp-conferir").disabled = true; q("#imp-resultado").innerHTML = "";
-      desenharAbas(); atualizarBotaoGravar();
+      desenharAbas(); desenharRobo(); atualizarBotaoGravar();
     }
   });
   q("#imp-arquivo").addEventListener("change", (ev) => {
-    arquivo = ev.target.files[0] || null; previa = null; q("#imp-resultado").innerHTML = "";
+    arquivo = ev.target.files[0] || null; previa = null; roboAtivo = null; q("#imp-resultado").innerHTML = "";
     q("#imp-conferir").disabled = !arquivo; atualizarBotaoGravar();
   });
   q("#imp-conferir").addEventListener("click", conferir);
@@ -17667,6 +17717,7 @@ function abrirAtualizacaoPlanilhas(cfg) {
   desenharAbas();
   document.body.appendChild(fundo);
   apiFetch(`${base}/status`).then((s) => { status = s || {}; desenharAbas(); }).catch(() => {});
+  carregarRobo();
 }
 
 async function carregarContratosPortal(portalSlug) {
@@ -17938,9 +17989,16 @@ async function carregarContratosPortal(portalSlug) {
     dialogoRelatorioDetalhado({ titulo: "Baixar relatório de contratos (PDF)", texto: "O relatório abre numa página pronta para imprimir ou salvar como PDF, com os números do momento, os critérios explicados e as tabelas completas das seções escolhidas.", opcoes: OPCOES_REL_CONTRATOS,
       aoGerar: (secoes) => abrirRelatorioImprimivel("Contratos · relatório detalhado", montarRelatorioContratosDetalhado(resumo, lista, unidadeGestoraTopo, secoes), { css: CSS_RELATORIO_DETALHADO }) });
   });
-  document.getElementById("contratos-atualizar-planilhas")?.addEventListener("click", () => {
-    abrirAtualizacaoPlanilhasContratos(portalSlug, () => carregarContratosPortal(portalSlug));
-  });
+  const btAtualizar = document.getElementById("contratos-atualizar-planilhas");
+  if (btAtualizar) {
+    // versão nova trazida pelo robô: o botão avisa, sem abrir nada sozinho
+    const rotuloBt = btAtualizar.innerHTML;
+    const avisarRobo = () => apiFetch(`/api/portais/${encodeURIComponent(portalSlug)}/contratos/importacao/robo`)
+      .then((l) => { const n = Array.isArray(l) ? l.length : 0; btAtualizar.innerHTML = n ? `${rotuloBt} · ${n} ${n === 1 ? "VERSÃO NOVA" : "VERSÕES NOVAS"}` : rotuloBt; btAtualizar.style.borderColor = n ? "var(--mostarda)" : ""; })
+      .catch(() => {});
+    avisarRobo();
+    btAtualizar.addEventListener("click", () => abrirAtualizacaoPlanilhasContratos(portalSlug, () => carregarContratosPortal(portalSlug), avisarRobo));
+  }
   document.getElementById("contratos-historico-planilhas")?.addEventListener("click", () => {
     abrirHistoricoAtualizacoes({ base: `/api/portais/${encodeURIComponent(portalSlug)}/contratos/importacao`, titulo: "Histórico de atualizações das planilhas de contratos", aoDesfazer: () => carregarContratosPortal(portalSlug) });
   });
