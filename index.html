@@ -9373,9 +9373,15 @@ function abasComoGrupos(painel, { dataKey, painelSel, grupos, abertoInicial = nu
 // o filtro de unidade.
 function renderCabecalhoContratos(lista, resumo, unidade) {
   const alvo = document.getElementById("contratos-manchete"); if (!alvo) return;
-  const n = resumo.qtdContratos, valor = "R$ " + formatarMoedaCompacta(resumo.valorGlobalAtualTotal);
+  // Pedido direto: "mostra separado" — os A Contratar ainda não existem como
+  // contrato, então ficam fora da soma principal e aparecem numa frase própria.
+  const aContratar = lista.filter((c) => c.statusVigencia === "A Contratar");
+  const vAC = aContratar.reduce((s, c) => s + (Number(c.valorGlobalAtual) || 0), 0);
+  const n = resumo.qtdContratos - aContratar.length;
+  const valor = "R$ " + formatarMoedaCompacta((resumo.valorGlobalAtualTotal || 0) - vAC);
   const quem = unidade ? ` da ${unidade}` : "";
   const partes = [`${n.toLocaleString("pt-BR")} ${n === 1 ? "contrato" : "contratos"}${quem} ${n === 1 ? "soma" : "somam"} ${valor}.`];
+  if (aContratar.length) partes.push(`Mais ${aContratar.length.toLocaleString("pt-BR")} a contratar${vAC ? `, R$ ${formatarMoedaCompacta(vAC)}` : ""}.`);
   const frases = [];
   if (resumo.qtdAVencer) frases.push(`${resumo.qtdAVencer.toLocaleString("pt-BR")} ${resumo.qtdAVencer === 1 ? "vence" : "vencem"} em até 90 dias`);
   if (resumo.qtdVencidos) frases.push(`${resumo.qtdVencidos.toLocaleString("pt-BR")} já ${resumo.qtdVencidos === 1 ? "venceu" : "venceram"}`);
