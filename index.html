@@ -9394,12 +9394,18 @@ function renderCabecalhoContratos(lista, resumo, unidade) {
 function renderSituacaoContratos(lista, resumo, qtdEncerrados = 0) {
   const alvo = document.getElementById("contratos-v2-situacao"); if (!alvo) return;
   const segs = [
-    { k: "NaoVencidoVigente", l: "Vigentes", n: resumo.qtdVigentes, bg: "#9AA5A7", fg: "#111819" },
-    { k: "A Vencer", l: "A vencer em 90 dias", n: resumo.qtdAVencer, bg: "var(--mostarda)", fg: "#111819" },
+    { k: "NaoVencidoVigente", l: "Vigentes, mais de 90 dias", n: resumo.qtdVigentes, bg: "#9AA5A7", fg: "#111819" },
+    { k: "A Vencer", l: "Vigentes, vencem em até 90 dias", n: resumo.qtdAVencer, bg: "var(--mostarda)", fg: "#111819" },
     { k: "Vencido", l: "Vencidos", n: resumo.qtdVencidos, bg: "var(--terracota)", fg: "#111819" },
     { k: "AContratar", l: "A contratar", n: resumo.qtdAContratar, bg: "#56625F", fg: "#E4EBE9" },
   ].filter((x) => x.n > 0);
-  alvo.innerHTML = `<section class="nota-v2"><div class="k">Situação</div><div class="v"><h3>Situação dos ${resumo.qtdContratos.toLocaleString("pt-BR")} contratos</h3>${mosaicoGeo({
+  // Pedido direto: a vencer em 90 dias ainda é vigente. O mosaico separa só
+  // para dar destaque; a frase soma os dois, e os A Contratar ficam à parte.
+  const N = (x) => (x || 0).toLocaleString("pt-BR");
+  const assinados = resumo.qtdContratos - (resumo.qtdAContratar || 0), vig = (resumo.qtdVigentes || 0) + (resumo.qtdAVencer || 0);
+  const tituloSituacao = `Situação dos ${N(assinados)} ${assinados === 1 ? "contrato" : "contratos"}${resumo.qtdAContratar ? ` e ${N(resumo.qtdAContratar)} a contratar` : ""}`;
+  const linhaSituacao = [vig ? `${N(vig)} ${vig === 1 ? "vigente" : "vigentes"}${resumo.qtdAVencer ? `, ${resumo.qtdAVencer === 1 ? "e ele vence" : `${N(resumo.qtdAVencer)} deles vencem`} em até 90 dias` : ""}` : "", resumo.qtdVencidos ? `${N(resumo.qtdVencidos)} ${resumo.qtdVencidos === 1 ? "vencido" : "vencidos"}` : ""].filter(Boolean).join(". ") + ".";
+  alvo.innerHTML = `<section class="nota-v2"><div class="k">Situação</div><div class="v"><h3>${tituloSituacao}</h3><p class="item-sub-v2" style="margin:0 0 12px">${linhaSituacao}</p>${mosaicoGeo({
     itens: segs.map((x) => ({ k: x.k, rot: x.l, n: x.n, qtd: x.n, cor: { NaoVencidoVigente: "#A9B6B8", "A Vencer": "var(--mostarda)", Vencido: "var(--terracota)", AContratar: "#8E9B9D" }[x.k], estado: { NaoVencidoVigente: "cheio", "A Vencer": "anel", Vencido: "riscado", AContratar: "vazio" }[x.k], attrs: ` data-v2-acao="situacao-contratos" data-k="${escapeAttr(x.k)}"` })),
     tipo: "losango", cols: 17, cel: 26, unidade: "contratos", aria: `Mosaico de ${resumo.qtdContratos} losangos, um por contrato, agrupados por situação`
   })}${qtdEncerrados ? `<p class="item-sub-v2" style="margin-top:12px">${qtdEncerrados.toLocaleString("pt-BR")} ${qtdEncerrados === 1 ? "contrato encerrado não entra" : "contratos encerrados não entram"} nesta conta. <button type="button" class="dash-toggle-btn" data-ver-encerrados>Ver encerrados</button></p>` : ""}</div></section>`;
@@ -9427,7 +9433,8 @@ document.addEventListener("click", (e) => {
 // gráfico novo, mais direto, com os cortes mais pedidos.
 const V2C_COR = { vigente: "#9AA5A7", aVencer: "var(--mostarda)", vencido: "var(--terracota)", aContratar: "#56625F" };
 const V2C_STATUS = ["Vigente", "A Vencer", "Vencido", "A Contratar"];
-const V2C_STATUS_ROT = ["Vigentes", "A vencer em 90 dias", "Vencidos", "A contratar"];
+// "A vencer" continua vigente: o rótulo diz isso, para ninguém ler como vencido.
+const V2C_STATUS_ROT = ["Vigentes, mais de 90 dias", "Vigentes, até 90 dias", "Vencidos", "A contratar"];
 const V2C_STATUS_COR = [V2C_COR.vigente, V2C_COR.aVencer, V2C_COR.vencido, V2C_COR.aContratar];
 
 function v2Barras(itens, { max, sel, acao } = {}) {
